@@ -1,1 +1,4 @@
 
+SUPABASE_URL=https://joupmggamcrobxcumaab.supabase.co
+SUPABASE_ANON_KEY=sb_publishable_2ZibvMq9FIRfcMD7HhTp-g_UQIw6HmK
+SUPABASE_STORAGE_BUCKET=insumos
