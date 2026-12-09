@@ -73,7 +73,11 @@ async function boot() {
   route();
 }
 
+let routedUser; // usuario para el que ya se mostró la vista (evita cargar dos veces)
 function route() {
+  const uid = state.session?.user?.id || null;
+  if (uid === routedUser) return;
+  routedUser = uid;
   if (!state.session) {
     state.unsubscribe?.();
     state.unsubscribe = null;
@@ -154,8 +158,11 @@ $('#branch').addEventListener('change', async (ev) => {
   }
 });
 
+let loadSeq = 0; // solo la carga más reciente puede abrir el canal en tiempo real
 async function selectBranch(id) {
+  const seq = ++loadSeq;
   await flushAll();
+  if (seq !== loadSeq) return;
   state.unsubscribe?.();
   state.unsubscribe = null;
   state.branchId = id;
@@ -170,8 +177,9 @@ async function selectBranch(id) {
   $('#list').textContent = '';
   try {
     const rows = await api.listSupplies(id);
-    if (state.branchId !== id) return; // el usuario cambió de sucursal mientras cargaba
+    if (seq !== loadSeq) return; // hubo otra carga (o cambio de sucursal) mientras tanto
     state.items = rows;
+    state.unsubscribe?.();
     state.unsubscribe = api.subscribeToSupplies(id, onRemoteChange);
   } catch (e) {
     toast(e.message, 'error');

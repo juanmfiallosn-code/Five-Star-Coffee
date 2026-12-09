@@ -123,7 +123,9 @@ export async function adjustQuantity(id, delta) {
 /** Tiempo real: avisa de cambios hechos por otros dispositivos en la sucursal. */
 export function subscribeToSupplies(branchId, callback) {
   const channel = supabase
-    .channel(`supplies-${branchId}`)
+    // Nombre único: supabase.channel() reutiliza un canal con el mismo nombre,
+    // y agregarle callbacks después de subscribe() lanza un error.
+    .channel(`supplies-${branchId}-${crypto.randomUUID()}`)
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'supplies', filter: `branch_id=eq.${branchId}` },
