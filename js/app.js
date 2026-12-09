@@ -237,7 +237,14 @@ function refreshCard(id) {
   updateCounts();
   const old = document.querySelector(`.card[data-id="${id}"]`);
   const item = findItem(id);
-  if (old && item) old.replaceWith(renderCard(item));
+  if (!old || !item || old.dataset.stale) return;
+  // Si el usuario está escribiendo la cantidad en esta tarjeta, no la reemplazamos:
+  // se actualiza sola al salir del campo (onblur → setQuantity → refreshCard).
+  if (document.activeElement?.matches('.qty input') && old.contains(document.activeElement)) return;
+  // Marcar la tarjeta vieja evita que un 'blur' disparado durante el reemplazo
+  // intente reemplazarla otra vez (causa del error “replaceWith … no longer a child”).
+  old.dataset.stale = '1';
+  old.replaceWith(renderCard(item));
 }
 
 function renderCard(i) {
@@ -277,7 +284,7 @@ function renderCard(i) {
   input.setAttribute('aria-label', `Cantidad de ${i.name}`);
   input.onfocus = () => { input.value = String(Number(i.quantity)); input.select(); };
   input.onkeydown = (ev) => { if (ev.key === 'Enter') input.blur(); if (ev.key === 'Escape') { input.value = String(Number(i.quantity)); input.blur(); } };
-  input.onblur = () => setQuantity(i.id, input.value);
+  input.onblur = () => { if (!card.dataset.stale) setQuantity(i.id, input.value); };
   qty.append(input, el('span', 'unit', unitLabel(i)));
   const plus = el('button', 'step plus', '+');
   plus.type = 'button';
@@ -328,16 +335,17 @@ async function flush(id) {
   clearTimeout(p.timer);
   pending.delete(id);
   if (!p.delta) return;
+  let row;
   try {
-    const row = await api.adjustQuantity(id, p.delta);
-    const item = findItem(id);
-    if (row && item && !pending.has(id)) {
-      Object.assign(item, row);
-      refreshCard(id);
-    }
+    row = await api.adjustQuantity(id, p.delta);
   } catch (e) {
     toast(e.message, 'error');
-    selectBranch(state.branchId); // recarga para mostrar el valor real
+    return selectBranch(state.branchId); // recarga para mostrar el valor real
+  }
+  const item = findItem(id);
+  if (row && item && !pending.has(id)) {
+    Object.assign(item, row);
+    refreshCard(id);
   }
 }
 const flushAll = () => Promise.all([...pending.keys()].map(flush));
@@ -368,12 +376,14 @@ async function save(id, changes) {
   const backup = { ...item };
   Object.assign(item, changes);
   refreshCard(id);
+  let row;
   try {
-    Object.assign(item, await api.updateSupply(id, changes));
+    row = await api.updateSupply(id, changes);
   } catch (e) {
-    Object.assign(item, backup);
+    row = backup;
     toast(e.message, 'error');
   }
+  Object.assign(item, row);
   refreshCard(id);
 }
 
