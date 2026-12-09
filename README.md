@@ -21,17 +21,7 @@ scripts/generate-env.sh    Genera env.js a partir de las variables de entorno
 
 1. **Base de datos:** en Supabase, abre *SQL Editor*, pega `supabase/schema.sql` y ejecútalo. Crea las tablas `branches` y `supplies`, las políticas de seguridad, la función `adjust_supply_quantity`, el bucket público `insumos` y una sucursal inicial.
 2. **Usuarios del personal:** en *Authentication → Users*, crea o invita a cada empleado. Recomendado: en *Authentication → Providers → Email*, desactiva los registros públicos (*Allow new users to sign up*) para que solo entren las cuentas que tú crees.
-3. **Variables de entorno:** copia `.env.example` a `.env` y completa los valores (*Project Settings → API*), luego genera `env.js`:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   ```bash
-   ./scripts/generate-env.sh
-   ```
-
-   En un hosting con variables de entorno (Netlify, Vercel, Cloudflare Pages), define `SUPABASE_URL` y `SUPABASE_ANON_KEY` en su panel y usa `./scripts/generate-env.sh` como comando de build, con la raíz del repositorio como carpeta de publicación.
+3. **Conexión a Supabase (`env.js`):** la URL del proyecto y la *anon key* están en `env.js`, que se publica junto con la página en GitHub Pages. Si cambias de proyecto de Supabase, edita ese archivo con los valores de *Project Settings → API*, o regenéralo desde variables de entorno con `./scripts/generate-env.sh` (lee `SUPABASE_URL` y `SUPABASE_ANON_KEY`, o un archivo `.env` basado en `.env.example`).
 
 4. **Probar localmente** (los módulos ES necesitan un servidor, no basta con abrir el archivo):
 
@@ -39,7 +29,7 @@ scripts/generate-env.sh    Genera env.js a partir de las variables de entorno
    python3 -m http.server 8080
    ```
 
-`env.js` y `.env` están en `.gitignore`. La *anon key* de Supabase está hecha para usarse en el navegador; lo que protege los datos son las políticas RLS: sin sesión iniciada no se puede leer ni modificar nada.
+La *anon key* de Supabase está hecha para usarse en el navegador, por eso puede estar en `env.js` y en el repositorio. Lo que protege los datos son las políticas RLS: sin sesión iniciada no se puede leer ni modificar nada. **Nunca** pongas la *service_role key* en `env.js` ni en ningún archivo del sitio.
 
 ## Funciones
 
