@@ -138,11 +138,21 @@ function renderBranches(selectedId) {
   const add = el('option', null, '+ Nueva sucursal…');
   add.value = '__new__';
   sel.appendChild(add);
+  if (selectedId) {
+    const current = state.branches.find((b) => b.id === selectedId);
+    const del = el('option', null, `🗑 Eliminar “${current?.name || 'sucursal'}”…`);
+    del.value = '__delete__';
+    sel.appendChild(del);
+  }
   sel.value = selectedId || '__new__';
 }
 
 $('#branch').addEventListener('change', async (ev) => {
-  if (ev.target.value !== '__new__') return selectBranch(ev.target.value);
+  if (ev.target.value === '__delete__') return removeBranch();
+  if (ev.target.value !== '__new__') {
+    renderBranches(ev.target.value);
+    return selectBranch(ev.target.value);
+  }
   const name = (prompt('Nombre de la nueva sucursal o bodega:') || '').trim();
   if (!name) return renderBranches(state.branchId);
   try {
@@ -157,6 +167,42 @@ $('#branch').addEventListener('change', async (ev) => {
     renderBranches(state.branchId);
   }
 });
+
+/** Eliminar la sucursal seleccionada, con advertencia previa. */
+async function removeBranch() {
+  const branch = state.branches.find((b) => b.id === state.branchId);
+  renderBranches(state.branchId); // devolver el selector a la sucursal actual
+  if (!branch) return;
+  const n = state.items.length;
+  const ok = confirm(
+    `¿Seguro que quieres eliminar la sucursal “${branch.name}”?\n\n` +
+      (n
+        ? `Se borrarán también sus ${n} insumo${n === 1 ? '' : 's'} y sus fotos. `
+        : 'La sucursal no tiene insumos. ') +
+      'Esta acción no se puede deshacer.',
+  );
+  if (!ok) return;
+  // Si tiene insumos, pedir el nombre exacto como segunda confirmación.
+  if (n) {
+    const typed = prompt(`Para confirmar, escribe el nombre de la sucursal:\n${branch.name}`);
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== branch.name.trim().toLowerCase()) {
+      return toast('El nombre no coincide. No se eliminó nada.', 'error');
+    }
+  }
+  try {
+    await flushAll();
+    await api.deleteBranch(branch.id);
+  } catch (e) {
+    return toast(e.message, 'error');
+  }
+  state.branches = state.branches.filter((b) => b.id !== branch.id);
+  if (localStorage.getItem(BRANCH_KEY) === branch.id) localStorage.removeItem(BRANCH_KEY);
+  const next = state.branches[0]?.id || null;
+  renderBranches(next);
+  selectBranch(next);
+  toast(`Sucursal “${branch.name}” eliminada`);
+}
 
 let loadSeq = 0; // solo la carga más reciente puede abrir el canal en tiempo real
 async function selectBranch(id) {

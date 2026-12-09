@@ -58,9 +58,11 @@ alter table public.supplies enable row level security;
 drop policy if exists "staff read branches"   on public.branches;
 drop policy if exists "staff insert branches" on public.branches;
 drop policy if exists "staff update branches" on public.branches;
+drop policy if exists "staff delete branches" on public.branches;
 create policy "staff read branches"   on public.branches for select to authenticated using (true);
 create policy "staff insert branches" on public.branches for insert to authenticated with check (true);
 create policy "staff update branches" on public.branches for update to authenticated using (true) with check (true);
+create policy "staff delete branches" on public.branches for delete to authenticated using (true);
 
 drop policy if exists "staff all supplies" on public.supplies;
 create policy "staff all supplies" on public.supplies for all to authenticated using (true) with check (true);
@@ -77,9 +79,12 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('insumos', 'insumos', true, 5242880, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
 
+drop policy if exists "staff read insumos"   on storage.objects;
 drop policy if exists "staff upload insumos" on storage.objects;
 drop policy if exists "staff update insumos" on storage.objects;
 drop policy if exists "staff delete insumos" on storage.objects;
+create policy "staff read insumos" on storage.objects for select to authenticated
+  using (bucket_id = 'insumos');
 create policy "staff upload insumos" on storage.objects for insert to authenticated
   with check (bucket_id = 'insumos');
 create policy "staff update insumos" on storage.objects for update to authenticated

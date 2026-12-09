@@ -69,6 +69,24 @@ export async function createBranch(name) {
   return data;
 }
 
+/**
+ * DELETE de sucursal: borra la sucursal, todos sus insumos (ON DELETE CASCADE)
+ * y las fotos de esos insumos en Storage.
+ */
+export async function deleteBranch(id) {
+  const { data, error } = await supabase.from('branches').delete().eq('id', id).select('id');
+  fail(error, 'No se pudo eliminar la sucursal');
+  // Con RLS, un DELETE sin permiso no da error: simplemente no borra nada.
+  if (!data?.length) {
+    throw new Error('No se pudo eliminar la sucursal: falta el permiso de borrado en Supabase (ejecuta supabase/migrations/002_eliminar_sucursal.sql).');
+  }
+  // Limpieza de fotos (carpeta <branchId>/ del bucket). Si falla, la sucursal ya se borró.
+  try {
+    const { data: files } = await supabase.storage.from(STORAGE_BUCKET).list(id, { limit: 1000 });
+    if (files?.length) await supabase.storage.from(STORAGE_BUCKET).remove(files.map((f) => `${id}/${f.name}`));
+  } catch { /* sin fotos o sin permiso: no bloquea */ }
+}
+
 /* ---------------------------------------------------------
    Insumos: SELECT / INSERT / UPDATE / DELETE
    --------------------------------------------------------- */
