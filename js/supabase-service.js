@@ -12,16 +12,24 @@ export const supabase = isConfigured
   : null;
 
 const SUPPLY_COLUMNS =
-  'id, branch_id, code, name, description, image_url, quantity, unit, out_of_stock, updated_at';
+  'id, branch_id, code, name, description, image_url, quantity, unit, category, supplier, ' +
+  'unit_cost, min_stock, expires_at, updated_at';
 
 /** Convierte errores de Supabase/PostgREST en mensajes claros para el personal. */
-function fail(error, fallback) {
+function fail(error, fallback, overrides = {}) {
   if (!error) return;
   const msg = {
     '23505': 'Ya existe un insumo con ese código en esta sucursal.',
     '23514': 'Algún valor no es válido (revisa la cantidad y la unidad).',
     '42501': 'No tienes permisos para realizar esta acción.',
+    // Mensajes escritos para el personal desde las funciones SQL (RAISE EXCEPTION).
+    P0001: error.message,
+    PGRST202: 'Falta actualizar la base de datos: ejecuta supabase/migrations/003_control_operativo.sql.',
+    '42703': 'Falta actualizar la base de datos: ejecuta supabase/migrations/003_control_operativo.sql.',
+    '42P01': 'Falta actualizar la base de datos: ejecuta supabase/migrations/003_control_operativo.sql.',
+    PGRST205: 'Falta actualizar la base de datos: ejecuta supabase/migrations/003_control_operativo.sql.',
     PGRST301: 'Tu sesión expiró. Vuelve a iniciar sesión.',
+    ...overrides,
   }[error.code];
   const err = new Error(msg || `${fallback}${error.message ? `: ${error.message}` : ''}`);
   err.cause = error;
@@ -124,7 +132,85 @@ export async function updateSupply(id, changes) {
 export async function deleteSupply(id, imageUrl) {
   const { error } = await supabase.from('supplies').delete().eq('id', id);
   fail(error, 'No se pudo eliminar el insumo');
-  if (imageUrl) await removeSupplyImage(imageUrl).catch(() => {});
+  if (imageUrl) await removeImageIfUnused(imageUrl).catch(() => {});
+}
+
+/* ---------------------------------------------------------
+   Movimientos de stock (todos quedan en el kardex automáticamente)
+   --------------------------------------------------------- */
+const first = (data) => (Array.isArray(data) ? data[0] : data);
+
+/**
+ * Compra (+), Merma (−) o Ajuste por conteo (fija el stock contado).
+ * @param {{supplyId:string, reason:'compra'|'merma'|'ajuste', quantity:number, note?:string, unitCost?:number|null}} m
+ */
+export async function registerMovement({ supplyId, reason, quantity, note = '', unitCost = null }) {
+  const { data, error } = await supabase.rpc('register_movement', {
+    p_supply_id: supplyId, p_reason: reason, p_quantity: quantity, p_note: note, p_unit_cost: unitCost,
+  });
+  fail(error, 'No se pudo registrar el movimiento');
+  return first(data);
+}
+
+/** Traslado entre sucursales: descuenta aquí y suma en destino (lo crea si no existe). */
+export async function transferSupply({ supplyId, toBranchId, quantity, note = '' }) {
+  const { data, error } = await supabase.rpc('transfer_supply', {
+    p_supply_id: supplyId, p_to_branch: toBranchId, p_quantity: quantity, p_note: note,
+  });
+  fail(error, 'No se pudo registrar el traslado');
+  return first(data);
+}
+
+/** SELECT del kardex de una sucursal entre dos fechas (ISO), opcionalmente por motivo. */
+export async function listMovements(branchId, { from, to, reason, limit = 2000 } = {}) {
+  let q = supabase
+    .from('movements')
+    .select('id, created_at, user_email, supply_id, supply_code, supply_name, unit, delta, stock_after, reason, note, unit_cost, cost')
+    .eq('branch_id', branchId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (from) q = q.gte('created_at', from);
+  if (to) q = q.lt('created_at', to);
+  if (reason) q = q.eq('reason', reason);
+  const { data, error } = await q;
+  fail(error, 'No se pudo cargar el historial');
+  return data;
+}
+
+/* ---------------------------------------------------------
+   Recetas (escandallo) y ventas
+   --------------------------------------------------------- */
+export async function listRecipes() {
+  const { data, error } = await supabase
+    .from('recipes')
+    .select('id, name, recipe_items(supply_code, quantity, unit)')
+    .order('name');
+  fail(error, 'No se pudieron cargar las recetas');
+  return data.map((r) => ({ ...r, items: r.recipe_items || [] }));
+}
+
+/** Crea o actualiza una receta con sus ingredientes (transacción en el servidor). */
+export async function saveRecipe(id, name, items) {
+  const { data, error } = await supabase.rpc('save_recipe', { p_id: id, p_name: name, p_items: items });
+  fail(error, 'No se pudo guardar la receta', { '23505': 'Ya existe una receta con ese nombre.' });
+  return data;
+}
+
+export async function deleteRecipe(id) {
+  const { error } = await supabase.from('recipes').delete().eq('id', id);
+  fail(error, 'No se pudo eliminar la receta');
+}
+
+/**
+ * Registra una venta y descuenta los insumos de cada receta.
+ * @param {string} branchId
+ * @param {{recipe_id:string, qty:number}[]} items
+ * @returns {Promise<{units:number, warnings:string[], supplies:object[]}>}
+ */
+export async function registerSale(branchId, items) {
+  const { data, error } = await supabase.rpc('register_sale', { p_branch_id: branchId, p_items: items });
+  fail(error, 'No se pudo registrar la venta');
+  return data;
 }
 
 /**
@@ -165,6 +251,16 @@ export async function uploadSupplyImage(file, branchId) {
     .upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
   fail(error, 'No se pudo subir la imagen');
   return supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Borra la foto solo si ningún insumo la sigue usando (los traslados copian la foto). */
+export async function removeImageIfUnused(publicUrl) {
+  const { count, error } = await supabase
+    .from('supplies')
+    .select('id', { count: 'exact', head: true })
+    .eq('image_url', publicUrl);
+  if (error || count > 0) return;
+  await removeSupplyImage(publicUrl);
 }
 
 /** Borra una foto del bucket a partir de su URL pública. */

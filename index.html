@@ -18,7 +18,7 @@
   <section class="card-box login" id="config-view" hidden>
     <img class="logo" src="assets/logo.png" alt="Five Star Coffee Roasters">
     <h2>Falta configurar Supabase</h2>
-    <p class="sub">Define las variables <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> y genera <code>env.js</code> con <code>scripts/generate-env.sh</code>. Consulta el README.</p>
+    <p class="sub">Revisa que <code>env.js</code> tenga <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code>. Consulta el README.</p>
   </section>
 
   <!-- ===== Inicio de sesión ===== -->
@@ -34,7 +34,7 @@
     </form>
   </section>
 
-  <!-- ===== Inventario ===== -->
+  <!-- ===== Aplicación ===== -->
   <div id="app-view" hidden>
     <div class="top">
       <img class="logo" src="assets/logo.png" alt="Five Star Coffee Roasters">
@@ -45,42 +45,151 @@
     </div>
 
     <header class="hero">
-      <div class="eyebrow">Inventario interno</div>
-      <h1>Control de stock</h1>
+      <div class="hero-main">
+        <div class="eyebrow">Inventario interno</div>
+        <h1>Control de stock</h1>
+      </div>
       <label class="branch">Sucursal / bodega
         <select id="branch"></select>
       </label>
     </header>
 
-    <div class="toolbar">
-      <div class="search-box">
-        <span class="search-ico" aria-hidden="true">🔍</span>
-        <input id="q" type="search" placeholder="Buscar por nombre o código (ej. CAF-001)…" aria-label="Buscar insumo" autocomplete="off">
-        <button type="button" class="clear-btn" id="q-clear" hidden aria-label="Limpiar búsqueda">✕</button>
-      </div>
-      <div class="filters">
-        <div class="chips" role="group" aria-label="Filtrar">
-          <button type="button" data-filter="all" class="on" aria-pressed="true">Todos<span class="count" id="c-all"></span></button>
-          <button type="button" data-filter="out" aria-pressed="false">Solo agotados<span class="count" id="c-out"></span></button>
-        </div>
-        <button type="button" class="pri add-btn" id="add-btn">+ Añadir insumo</button>
-      </div>
-    </div>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button type="button" role="tab" data-view="inventory" class="on" aria-selected="true">📦 Inventario</button>
+      <button type="button" role="tab" data-view="sales" aria-selected="false">☕ Ventas y recetas</button>
+      <button type="button" role="tab" data-view="movements" aria-selected="false">🧾 Movimientos</button>
+      <button type="button" role="tab" data-view="purchases" aria-selected="false">🛒 Compras <span class="tab-badge" id="buy-badge" hidden></span></button>
+    </nav>
 
-    <div id="loading" class="skel-wrap" aria-live="polite">
-      <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
-    </div>
-    <main id="list" class="grid"></main>
+    <!-- ========== INVENTARIO ========== -->
+    <section id="view-inventory" class="view">
+      <div class="kpis" id="kpis">
+        <div class="kpi kpi-value">
+          <span class="kpi-label">Valor total del inventario</span>
+          <strong id="k-value">L 0.00</strong>
+          <span class="kpi-sub" id="k-value-sub"></span>
+        </div>
+        <button type="button" class="kpi kpi-btn warn" data-status="low"><span class="kpi-label">Stock bajo</span><strong id="k-low">0</strong></button>
+        <button type="button" class="kpi kpi-btn bad" data-status="out"><span class="kpi-label">Agotados</span><strong id="k-out">0</strong></button>
+        <button type="button" class="kpi kpi-btn warn" data-status="soon"><span class="kpi-label">Por vencer</span><strong id="k-soon">0</strong></button>
+        <button type="button" class="kpi kpi-btn bad" data-status="expired"><span class="kpi-label">Vencidos</span><strong id="k-expired">0</strong></button>
+      </div>
+
+      <div class="alert-strip" id="alert-strip" hidden>
+        <span id="alert-text"></span>
+        <button type="button" class="link" id="alert-go">Ver lista de compras →</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-row">
+          <div class="search-box">
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input id="q" type="search" placeholder="Buscar por nombre o código…" aria-label="Buscar insumo" autocomplete="off">
+            <button type="button" class="clear-btn" id="q-clear" hidden aria-label="Limpiar búsqueda">✕</button>
+          </div>
+          <div class="tool-acts">
+            <button type="button" class="waste-btn" id="waste-btn">⚠ Registrar merma</button>
+            <details class="export" data-scope="inventory">
+              <summary>⬇ Exportar</summary>
+              <div class="menu">
+                <button type="button" data-export="xlsx">Excel (.xlsx)</button>
+                <button type="button" data-export="csv">CSV (.csv)</button>
+                <button type="button" data-export="pdf">PDF</button>
+              </div>
+            </details>
+            <button type="button" class="pri add-btn" id="add-btn">+ Añadir insumo</button>
+          </div>
+        </div>
+        <div class="chips cat-chips" id="cat-chips" role="group" aria-label="Filtrar por categoría"></div>
+        <div class="active-filter" id="status-filter" hidden></div>
+      </div>
+
+      <div id="loading" class="skel-wrap" aria-live="polite">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+      <main id="list" class="grid"></main>
+    </section>
+
+    <!-- ========== VENTAS Y RECETAS ========== -->
+    <section id="view-sales" class="view" hidden>
+      <div class="split">
+        <div class="panel">
+          <div class="sec-head">
+            <div><h2 class="sec-title">Registrar venta</h2><p class="muted">Toca un producto para agregarlo. Al registrar, se descuentan sus insumos.</p></div>
+          </div>
+          <div class="search-box small"><span class="search-ico" aria-hidden="true">🔍</span><input id="tile-q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off"></div>
+          <div class="tiles" id="tiles"></div>
+        </div>
+        <aside class="panel ticket">
+          <h2 class="sec-title">Ticket</h2>
+          <div id="ticket"></div>
+          <div class="ticket-total" id="ticket-total"></div>
+          <div class="warn-box" id="sale-warn" hidden></div>
+          <button type="button" class="pri big" id="sale-btn" disabled>Registrar venta</button>
+        </aside>
+      </div>
+
+      <div class="sec-head">
+        <div><h2 class="sec-title">Recetas (escandallo)</h2><p class="muted">Insumos y cantidades exactas que consume cada producto del menú.</p></div>
+        <button type="button" class="pri" id="recipe-add">+ Nueva receta</button>
+      </div>
+      <div class="recipe-grid" id="recipe-list"></div>
+    </section>
+
+    <!-- ========== MOVIMIENTOS (KARDEX) ========== -->
+    <section id="view-movements" class="view" hidden>
+      <div class="sec-head">
+        <div><h2 class="sec-title">Historial de movimientos</h2><p class="muted">Registro inmutable de cada entrada y salida de esta sucursal.</p></div>
+        <details class="export" data-scope="movements">
+          <summary>⬇ Exportar</summary>
+          <div class="menu">
+            <button type="button" data-export="xlsx">Excel (.xlsx)</button>
+            <button type="button" data-export="csv">CSV (.csv)</button>
+            <button type="button" data-export="pdf">PDF</button>
+          </div>
+        </details>
+      </div>
+      <div class="filter-bar">
+        <label>Desde<input type="date" id="m-from"></label>
+        <label>Hasta<input type="date" id="m-to"></label>
+        <label>Motivo<select id="m-reason"></select></label>
+        <label class="grow">Insumo<input type="search" id="m-q" placeholder="Nombre o código…" autocomplete="off"></label>
+        <button type="button" id="m-refresh" aria-label="Actualizar">↻ Actualizar</button>
+      </div>
+      <div class="kpis small" id="m-summary"></div>
+      <div class="table-wrap"><table class="data" id="m-table">
+        <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Insumo</th><th class="r">Cantidad</th><th class="r">Stock resultante</th><th>Motivo</th><th class="r">Costo</th><th>Detalle</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="empty" id="m-empty" hidden>No hay movimientos con estos filtros.</div>
+    </section>
+
+    <!-- ========== COMPRAS ========== -->
+    <section id="view-purchases" class="view" hidden>
+      <div class="sec-head">
+        <div><h2 class="sec-title">Lista de compras sugerida</h2><p class="muted">Insumos con stock bajo o agotados, agrupados por proveedor. Ajusta la cantidad a pedir si hace falta.</p></div>
+        <details class="export" data-scope="purchases">
+          <summary>⬇ Exportar</summary>
+          <div class="menu">
+            <button type="button" data-export="xlsx">Excel (.xlsx)</button>
+            <button type="button" data-export="csv">CSV (.csv)</button>
+            <button type="button" data-export="pdf">PDF</button>
+          </div>
+        </details>
+      </div>
+      <div class="kpis small" id="po-summary"></div>
+      <div id="po-list"></div>
+    </section>
   </div>
 </div>
 
-<!-- ===== Modal Añadir / Editar ===== -->
+<!-- ===== Modal: Añadir / Editar insumo ===== -->
 <dialog id="editor" aria-labelledby="ed-title">
   <form class="sheet" id="ed-form" method="dialog" novalidate>
     <div class="grip" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 id="ed-title">Añadir insumo</h2>
-      <button type="button" class="x-btn" id="ed-close" aria-label="Cerrar">✕</button>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
     </div>
 
     <div class="img-field">
@@ -94,19 +203,89 @@
 
     <div class="row">
       <label>Código (SKU)<input id="ed-code" required maxlength="24" placeholder="CAF-001" autocapitalize="characters"></label>
-      <label>Unidad de medida<select id="ed-unit"></select></label>
+      <label>Categoría<select id="ed-cat"></select></label>
     </div>
     <label>Nombre del insumo<input id="ed-name" required maxlength="80" placeholder="Café en grano tostado"></label>
     <label>Descripción<textarea id="ed-desc" rows="2" maxlength="200" placeholder="Bolsa de 5 lb · Tueste medio"></textarea></label>
-    <label id="ed-qty-label">Cantidad inicial<input id="ed-qty" type="text" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
+    <div class="row">
+      <label>Proveedor<input id="ed-supplier" maxlength="80" list="suppliers" placeholder="Tostadores de Honduras" autocomplete="off"></label>
+      <label>Unidad de medida<select id="ed-unit"></select></label>
+    </div>
+    <div class="row">
+      <label><span id="ed-qty-label">Cantidad inicial</span><input id="ed-qty" type="text" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
+      <label><span>Costo unitario (L por <span id="ed-unit-name">unidad</span>)</span><input id="ed-cost" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label>Stock mínimo<input id="ed-min" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+      <label>Fecha de vencimiento<input id="ed-exp" type="date"></label>
+    </div>
+    <p class="hint" id="ed-qty-hint" hidden>Si cambias la cantidad aquí, quedará registrada en el historial como “Ajuste”. Para compras o mermas usa “Movimiento”.</p>
 
     <div class="err" id="ed-err" role="alert"></div>
-
     <div class="sheet-acts">
       <button type="button" class="del" id="ed-delete" hidden>Eliminar</button>
       <div class="right">
-        <button type="button" id="ed-cancel">Cancelar</button>
+        <button type="button" data-close>Cancelar</button>
         <button type="submit" class="pri" id="ed-save">Guardar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<datalist id="suppliers"></datalist>
+
+<!-- ===== Modal: Movimiento (Compra / Merma / Traslado / Ajuste) ===== -->
+<dialog id="mov-dlg" aria-labelledby="mov-title">
+  <form class="sheet" id="mov-form" method="dialog" novalidate>
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="mov-title">Registrar movimiento</h2>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="seg" id="mov-type" role="group" aria-label="Tipo de movimiento">
+      <button type="button" data-type="compra">↓ Compra</button>
+      <button type="button" data-type="merma">⚠ Merma</button>
+      <button type="button" data-type="traslado">⇄ Traslado</button>
+      <button type="button" data-type="ajuste">✎ Ajuste</button>
+    </div>
+    <label>Insumo<select id="mov-supply"></select></label>
+    <div class="row">
+      <label><span id="mov-qty-label">Cantidad</span><input id="mov-qty" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+      <label>Unidad<input id="mov-unit" disabled></label>
+    </div>
+    <label data-for="merma">Causa<select id="mov-cause"></select></label>
+    <label data-for="traslado">Sucursal de destino<select id="mov-dest"></select></label>
+    <label data-for="compra">Costo unitario de esta compra (L)<input id="mov-cost" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label>Nota (opcional)<input id="mov-note" maxlength="140" placeholder="N.º de factura, quién lo detectó…" autocomplete="off"></label>
+    <div class="preview" id="mov-preview"></div>
+    <div class="err" id="mov-err" role="alert"></div>
+    <div class="sheet-acts">
+      <div class="right">
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="pri" id="mov-save">Registrar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Modal: Receta ===== -->
+<dialog id="rec-dlg" aria-labelledby="rec-title">
+  <form class="sheet wide" id="rec-form" method="dialog" novalidate>
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="rec-title">Nueva receta</h2>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <label>Producto del menú<input id="rec-name" maxlength="80" placeholder="Latte 12 oz" autocomplete="off"></label>
+    <div class="ing-head"><span>Insumos por cada unidad vendida</span></div>
+    <div id="rec-items" class="ing-list"></div>
+    <button type="button" class="link" id="rec-add-item">+ Agregar insumo</button>
+    <div class="preview" id="rec-cost"></div>
+    <div class="err" id="rec-err" role="alert"></div>
+    <div class="sheet-acts">
+      <button type="button" class="del" id="rec-delete" hidden>Eliminar</button>
+      <div class="right">
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="pri" id="rec-save">Guardar receta</button>
       </div>
     </div>
   </form>
