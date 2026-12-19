@@ -62,7 +62,10 @@ export async function signIn(email, password) {
 
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
-  fail(error, 'No se pudo cerrar la sesión');
+  if (error) {
+    // Sin conexión (u otro error del servidor): cerrar al menos en este dispositivo.
+    await supabase.auth.signOut({ scope: 'local' });
+  }
 }
 
 /* ---------------------------------------------------------

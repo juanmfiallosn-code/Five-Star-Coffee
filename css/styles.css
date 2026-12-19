@@ -746,3 +746,15 @@ button.pri.mag-on{box-shadow:0 8px 22px rgba(196,22,28,.30)}
 .sec-head > .export,.rep-bar > .export{margin-left:auto}
 #view-movements .sec-head{flex-wrap:nowrap;align-items:flex-start}
 #view-movements .sec-head > div{flex:1 1 auto;min-width:0}
+
+/* ---------- Aviso de cierre por inactividad ---------- */
+.idle-warn{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;padding:16px 16px calc(96px + env(safe-area-inset-bottom));background:rgba(35,24,21,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:idle-fade .2s ease}
+.idle-warn[hidden]{display:none}
+.idle-card{width:min(440px,100%);display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 16px 40px rgba(35,24,21,.25);animation:menu-in .3s var(--spring) both}
+.idle-ico{font-size:28px;line-height:1}
+.idle-card strong{font:600 18px Georgia,serif;color:var(--navy)}
+.idle-card p{margin:2px 0 0;font-size:14px;color:var(--mu)}
+.idle-card b{color:var(--rd);font-variant-numeric:tabular-nums}
+.idle-card button{grid-column:1/-1;padding:12px;font-size:15.5px;margin-top:6px}
+@media (min-width:640px){.idle-warn{place-items:center}}
+@keyframes idle-fade{from{opacity:0}to{opacity:1}}

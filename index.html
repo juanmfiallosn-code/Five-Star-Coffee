@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Five Star Coffee · Inventario</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="css/styles.css?v=6">
+<link rel="stylesheet" href="css/styles.css?v=7">
 <!-- Variables de entorno (SUPABASE_URL / SUPABASE_ANON_KEY). Ver README. -->
 <script src="env.js"></script>
 </head>
@@ -454,8 +454,20 @@
   </div>
 </dialog>
 
+<!-- ===== Aviso: la sesión se cerrará por inactividad ===== -->
+<div class="idle-warn" id="idle-warn" role="alertdialog" aria-labelledby="idle-title" aria-describedby="idle-text" hidden>
+  <div class="idle-card">
+    <div class="idle-ico" aria-hidden="true">⏳</div>
+    <div>
+      <strong id="idle-title">¿Sigues ahí?</strong>
+      <p id="idle-text">Por seguridad, la sesión se cerrará en <b id="idle-secs">60</b>&nbsp;s por inactividad.</p>
+    </div>
+    <button type="button" class="pri" id="idle-stay">Seguir conectado</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@ js/export.js               Exportación a Excel, CSV y PDF
 js/ui.js                   Utilidades de interfaz
 js/fx.js                   Microinteracciones: pestaña deslizante, botones magnéticos, menús, búsqueda desplegable, mantener para borrar
 js/purge.js                Borrar historial de un periodo (solo administrador)
+js/idle.js                 Cierre de sesión tras 30 min sin actividad (cookie fsc_actividad)
 assets/                    Logo e imagen por defecto de los insumos
 supabase/schema.sql        Esquema completo para una instalación nueva
 supabase/migrations/       Cambios para una base de datos que ya existe (002, 003, 004…)
@@ -52,6 +53,8 @@ scripts/generate-env.sh    Genera env.js a partir de las variables de entorno
 La *anon key* de Supabase está hecha para usarse en el navegador, por eso puede estar en `env.js` y en el repositorio. Lo que protege los datos son las políticas RLS: sin sesión iniciada no se puede leer ni modificar nada. **Nunca** pongas la *service_role key* en `env.js` ni en ningún archivo del sitio.
 
 ## Funciones
+
+- **Cierre por inactividad:** si nadie toca la app durante 30 minutos, la sesión se cierra sola. Un minuto antes aparece “¿Sigues ahí?” con un botón para seguir conectado. La actividad en cualquier pestaña cuenta para todas, y si se vuelve a abrir la página después de 30 minutos pide entrar de nuevo. Se controla con la cookie `fsc_actividad` (solo guarda la hora de la última actividad); el tiempo se cambia en `IDLE_MINUTES` de `js/idle.js`.
 
 ### Roles del equipo
 | Rol | Qué puede hacer |

@@ -9,6 +9,7 @@
 - Cambios de base de datos: nueva migración numerada en `supabase/migrations/` (idempotente)
   y añadir lo mismo al final de `supabase/schema.sql`. Última: `005_borrar_historial.sql`.
 - Al subir cambios de CSS/JS, subir también el `?v=N` de `css/styles.css` y `js/app.js` en `index.html`.
+- Cierre de sesión por inactividad: `js/idle.js` (30 min, cookie `fsc_actividad`, aviso 1 min antes).
 - El usuario autorizó trabajar y hacer push directo en `main`.
 - Idioma con el usuario: español. Prioriza interfaz limpia, ordenada y mobile-first.
 

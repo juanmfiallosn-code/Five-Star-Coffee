@@ -19,6 +19,7 @@ import { initCount } from './count-view.js';
 import { initSettings, openSettings, shareDigest } from './settings.js';
 import { initFx, closeMenu } from './fx.js';
 import { initPurge } from './purge.js';
+import { initIdle, startIdle, stopIdle, isSessionFresh, forgetActivity, takeLogoutReason, IDLE_MINUTES } from './idle.js';
 
 const BRANCH_KEY = 'fsc.branch';
 const VIEW_KEY = 'fsc.view';
@@ -43,6 +44,7 @@ async function boot() {
   initSettings();
   initPurge();
   initFx();
+  initIdle();
   setView(localStorage.getItem(VIEW_KEY) || 'inventory', false);
 
   api.onAuthChange((session) => {
@@ -58,11 +60,22 @@ async function boot() {
 }
 
 let routedUser; // usuario para el que ya se mostró la vista (evita cargar dos veces)
+let justLoggedIn = false; // la sesión viene del formulario (no de una visita anterior)
 async function route() {
   const uid = state.session?.user?.id || null;
   if (uid === routedUser) return;
+  // Sesión guardada de una visita anterior, pero pasaron más de 30 min sin actividad.
+  if (state.session && !justLoggedIn && !isSessionFresh()) {
+    routedUser = undefined;
+    sessionStorage.setItem('fsc.logoutReason', 'idle');
+    state.session = null;
+    api.signOut();
+    return route();
+  }
+  justLoggedIn = false;
   routedUser = uid;
   if (!state.session) {
+    stopIdle();
     unsubscribe?.();
     unsubscribe = null;
     state.items = [];
@@ -70,9 +83,13 @@ async function route() {
     state.staff = null;
     applyRole();
     show('login');
+    if (takeLogoutReason() === 'idle') {
+      $('#l-err').textContent = `Se cerró la sesión después de ${IDLE_MINUTES} minutos sin actividad. Vuelve a entrar.`;
+    }
     $('#l-mail').focus();
     return;
   }
+  startIdle(logout, { fresh: true });
   try {
     state.staff = await api.getMyStaff();
   } catch (e) {
@@ -113,9 +130,11 @@ $('#login-form').addEventListener('submit', async (ev) => {
   if (!email || !pass) return ($('#l-err').textContent = 'Ingresa tu correo y contraseña.');
   btn.disabled = true;
   try {
+    justLoggedIn = true;
     await api.signIn(email, pass);
     $('#l-pass').value = '';
   } catch (e) {
+    justLoggedIn = false;
     $('#l-err').textContent = e.message;
   } finally {
     btn.disabled = false;
@@ -123,6 +142,8 @@ $('#login-form').addEventListener('submit', async (ev) => {
 });
 
 async function logout() {
+  stopIdle();
+  forgetActivity();
   await flushAll();
   try { await api.signOut(); } catch (e) { toast(e.message, 'error'); }
 }
