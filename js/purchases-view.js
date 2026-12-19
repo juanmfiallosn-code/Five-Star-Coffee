@@ -7,6 +7,7 @@ import {
 } from './state.js';
 import { wireExportMenu } from './export.js';
 import { flushAll } from './inventory.js';
+import { menuButton } from './fx.js';
 
 const overrides = new Map(); // id -> cantidad a pedir editada por el usuario
 const NO_SUPPLIER = 'Sin proveedor asignado';
@@ -264,12 +265,17 @@ function orderCard(o) {
   total.append(el('strong', null, money(o.status === 'recibido' || o.status === 'parcial' ? o.total_received : o.total_est)),
     el('span', 'muted', o.status === 'recibido' || o.status === 'parcial' ? 'recibido' : 'estimado'));
   const acts = el('div', 'card-btns');
-  acts.appendChild(button('📋 Copiar', null, () => copyText(orderText(o.supplier || NO_SUPPLIER,
+  const copy = () => copyText(orderText(o.supplier || NO_SUPPLIER,
     o.items.map((li) => ({ name: li.supply_name, code: li.supply_code, qty: Number(li.qty_ordered), unit: li.unit })),
-    Number(o.total_est), o.number))));
+    Number(o.total_est), o.number));
   if (isOpen(o)) {
-    acts.appendChild(button('Cancelar', 'link danger', () => cancelOrder(o)));
+    acts.appendChild(menuButton('⋯', [
+      { label: '📋 Copiar para el proveedor', onClick: copy },
+      { label: '✕ Cancelar pedido', danger: true, onClick: () => cancelOrder(o) },
+    ], { ariaLabel: `Más opciones del pedido #${o.number}` }));
     acts.appendChild(button('Recibir', 'pri', () => openReceive(o)));
+  } else {
+    acts.appendChild(button('📋 Copiar', null, copy));
   }
   foot.append(total, acts);
   card.appendChild(foot);

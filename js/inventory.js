@@ -8,6 +8,7 @@ import {
 } from './state.js';
 import { openMovement } from './movement-modal.js';
 import { wireExportMenu } from './export.js';
+import { expandSearch } from './fx.js';
 
 const PLACEHOLDER = 'assets/placeholder.svg';
 const SYNC_DELAY = 600; // ms para agrupar toques rápidos de + / −
@@ -471,6 +472,7 @@ export function initInventory() {
   setOptions($('#ed-cat'), Object.entries(CATEGORIES).map(([value, label]) => ({ value, label })));
   $('#ed-unit').addEventListener('change', updateUnitName);
 
+  expandSearch($('#q-box'));
   $('#q').addEventListener('input', (ev) => {
     filters.query = ev.target.value;
     $('#q-clear').hidden = !filters.query;

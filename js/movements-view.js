@@ -4,6 +4,7 @@ import * as api from './supabase-service.js';
 import { $, el, norm, fmt, money, setOptions, toast, isoDate, fmtDateTime } from './ui.js';
 import { state, onChange, unitOf, branchName } from './state.js';
 import { wireExportMenu } from './export.js';
+import { openPurge, dayLabel } from './purge.js';
 
 let rows = [];
 let loadSeq = 0;
@@ -146,12 +147,23 @@ export function initMovements() {
   $('#m-q').addEventListener('input', render);
   $('#m-refresh').addEventListener('click', () => showMovements(true));
   wireExportMenu($('.export[data-scope="movements"]'), movementsReport, (e) => toast(e.message, 'error'));
+  $('#m-purge').addEventListener('click', () => {
+    const from = $('#m-from').value;
+    const to = $('#m-to').value;
+    openPurge({
+      from: from ? dayStart(from) : '1970-01-01T00:00:00Z',
+      to: to ? nextDay(to) : new Date(Date.now() + 60000).toISOString(),
+      label: dayLabel(from, to),
+      note: $('#m-reason').value || $('#m-q').value.trim()
+        ? 'Se borra todo el periodo, no solo lo que muestran los filtros de motivo o insumo.' : '',
+    });
+  });
 
   // Cualquier cambio de stock genera movimientos: recargar si la pestaña está abierta.
   let timer;
   onChange(({ type }) => {
     if (type === 'branch') { rows = []; dirty = true; }
-    if (!['item', 'items', 'movement', 'branch'].includes(type)) return;
+    if (!['item', 'items', 'movement', 'branch', 'count'].includes(type)) return;
     dirty = true;
     if (state.view !== 'movements') return;
     clearTimeout(timer);

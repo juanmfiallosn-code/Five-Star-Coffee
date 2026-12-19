@@ -48,10 +48,14 @@
     <div class="top">
       <img class="logo" src="assets/logo.png" alt="Five Star Coffee Roasters">
       <div class="user">
-        <span class="role-chip" id="user-role"></span>
-        <span id="user-mail"></span>
-        <button type="button" id="settings-btn" data-min="admin" aria-label="Ajustes: equipo y alertas">⚙</button>
-        <button type="button" id="logout">Salir</button>
+        <details class="export user-menu">
+          <summary aria-label="Mi cuenta"><span class="avatar" id="user-avatar" aria-hidden="true"></span><span class="role-chip" id="user-role"></span><span class="caret" aria-hidden="true">▾</span></summary>
+          <div class="menu">
+            <div class="menu-head"><strong id="user-mail"></strong><span id="user-email"></span></div>
+            <button type="button" id="settings-btn" data-min="admin">⚙ Ajustes: equipo y alertas</button>
+            <button type="button" id="logout" class="danger">↩ Cerrar sesión</button>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -93,10 +97,10 @@
       </div>
 
       <div class="toolbar">
-        <div class="tool-row">
-          <div class="search-box">
-            <span class="search-ico" aria-hidden="true">🔍</span>
-            <input id="q" type="search" placeholder="Buscar por nombre o código…" aria-label="Buscar insumo" autocomplete="off">
+        <div class="tool-row xs-row">
+          <div class="search-box xsearch" id="q-box">
+            <button type="button" class="xs-btn" aria-label="Buscar insumo" aria-controls="q"><span class="xs-ico" aria-hidden="true">🔍</span><span class="xs-lbl">Buscar</span><kbd class="xs-kbd" aria-hidden="true">/</kbd></button>
+            <input id="q" type="search" placeholder="Nombre o código…" aria-label="Buscar insumo" autocomplete="off">
             <button type="button" class="clear-btn" id="q-clear" hidden aria-label="Limpiar búsqueda">✕</button>
           </div>
           <div class="tool-acts">
@@ -129,10 +133,13 @@
     <section id="view-sales" class="view" hidden>
       <div class="split">
         <div class="panel">
-          <div class="sec-head">
-            <div><h2 class="sec-title">Registrar venta</h2><p class="muted">Toca un producto para agregarlo. Al registrar, se descuentan sus insumos.</p></div>
+          <div class="sec-head xs-row">
+            <div class="xs-hide"><h2 class="sec-title">Registrar venta</h2><p class="muted">Toca un producto para agregarlo. Al registrar, se descuentan sus insumos.</p></div>
+            <div class="search-box xsearch small" id="tile-q-box">
+              <button type="button" class="xs-btn" aria-label="Buscar producto" aria-controls="tile-q"><span class="xs-ico" aria-hidden="true">🔍</span></button>
+              <input id="tile-q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off">
+            </div>
           </div>
-          <div class="search-box small"><span class="search-ico" aria-hidden="true">🔍</span><input id="tile-q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off"></div>
           <div class="tiles" id="tiles"></div>
         </div>
         <aside class="panel ticket">
@@ -154,13 +161,16 @@
     <!-- ========== MOVIMIENTOS (KARDEX) ========== -->
     <section id="view-movements" class="view" hidden>
       <div class="sec-head">
-        <div><h2 class="sec-title">Historial de movimientos</h2><p class="muted">Cada entrada y salida de esta sucursal. Nadie puede editarlo ni borrarlo.</p></div>
+        <div><h2 class="sec-title">Historial de movimientos</h2><p class="muted">Cada entrada y salida de esta sucursal. Nadie puede editarlo; solo el administrador puede borrar un periodo.</p></div>
         <details class="export" data-scope="movements">
-          <summary>⬇ Exportar</summary>
+          <summary aria-label="Más opciones del historial">⋯ Más</summary>
           <div class="menu">
+            <div class="menu-sep first">Exportar este periodo</div>
             <button type="button" data-export="xlsx">Excel (.xlsx)</button>
             <button type="button" data-export="csv">CSV (.csv)</button>
             <button type="button" data-export="pdf">PDF</button>
+            <div class="menu-sep" data-min="admin">Zona de peligro</div>
+            <button type="button" class="danger" id="m-purge" data-min="admin">🗑 Borrar historial de este periodo…</button>
           </div>
         </details>
       </div>
@@ -221,11 +231,14 @@
           <input type="date" id="rep-to" aria-label="Hasta" hidden>
         </div>
         <details class="export" data-scope="reports">
-          <summary>⬇ Exportar</summary>
+          <summary aria-label="Más opciones de reportes">⋯ Más</summary>
           <div class="menu">
+            <div class="menu-sep first">Exportar este reporte</div>
             <button type="button" data-export="xlsx">Excel (.xlsx)</button>
             <button type="button" data-export="csv">CSV (.csv)</button>
             <button type="button" data-export="pdf">PDF</button>
+            <div class="menu-sep" data-min="admin">Zona de peligro</div>
+            <button type="button" class="danger" id="rep-purge" data-min="admin">🗑 Borrar datos de este periodo…</button>
           </div>
         </details>
       </div>
@@ -360,7 +373,7 @@
       <div class="progress"><div class="bar"><span id="count-bar"></span></div><span id="count-progress"></span></div>
       <div class="count-tools">
         <div class="search-box small"><span class="search-ico" aria-hidden="true">🔍</span><input id="count-q" type="search" placeholder="Buscar insumo…" aria-label="Buscar insumo" autocomplete="off"></div>
-        <label class="check"><input type="checkbox" id="count-blind"> Conteo a ciegas</label>
+        <label class="switch" title="Oculta el stock del sistema para no influir en el conteo"><input type="checkbox" id="count-blind"><span class="slider" aria-hidden="true"></span><span>Conteo a ciegas</span></label>
       </div>
       <div class="chips cat-chips" id="count-cats" role="group" aria-label="Categoría"></div>
       <div id="count-list" class="count-list"></div>
@@ -390,7 +403,7 @@
     </div>
     <p class="hint">Escribe lo que realmente llegó y el precio que pagaste. Cada línea entra al inventario como Compra y actualiza el costo promedio.</p>
     <div id="po-lines" class="rcv-list"></div>
-    <label class="check"><input type="checkbox" id="po-close"> Cerrar el pedido aunque falte mercadería</label>
+    <label class="switch switch-row"><input type="checkbox" id="po-close"><span class="slider" aria-hidden="true"></span><span>Cerrar el pedido aunque falte mercadería</span></label>
     <div class="preview" id="po-preview"></div>
     <div class="err" id="po-err" role="alert"></div>
     <div class="sheet-acts">
@@ -415,6 +428,29 @@
       <button type="button" data-seg="alerts" aria-pressed="false">🔔 Alertas</button>
     </div>
     <div id="set-body"></div>
+  </div>
+</dialog>
+
+<!-- ===== Modal: Borrar historial (mantener para confirmar) ===== -->
+<dialog id="purge-dlg" aria-labelledby="purge-title">
+  <div class="sheet">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="purge-title">Borrar historial</h2>
+        <p class="muted" id="purge-sub"></p>
+      </div>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="purge-sum" id="purge-sum" aria-live="polite"></div>
+    <ul class="purge-notes">
+      <li><strong>El stock actual no cambia.</strong> Solo se borra el registro.</li>
+      <li>Los reportes y gráficas de ese periodo quedarán vacíos.</li>
+      <li>No se puede deshacer. Si quieres una copia, exporta antes desde “⋯ Más”.</li>
+    </ul>
+    <div class="err" id="purge-err" role="alert"></div>
+    <div class="purge-acts" id="purge-acts"></div>
+    <button type="button" class="link purge-cancel" data-close>Cancelar</button>
   </div>
 </dialog>
 

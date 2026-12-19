@@ -85,12 +85,12 @@ function personRow(p) {
   const branches = el('div', 'branch-checks');
   const selected = new Set(p.branches || []);
   for (const b of state.branches) {
-    const lab = el('label', 'check');
+    const lab = el('label', 'switch switch-row');
     const cb = el('input');
     cb.type = 'checkbox';
     cb.value = b.id;
     cb.checked = selected.has(b.id);
-    lab.append(cb, ` ${b.name}`);
+    lab.append(cb, el('span', 'slider'), el('span', null, b.name));
     branches.appendChild(lab);
   }
   const allNote = el('span', 'hint', 'El administrador ve todas las sucursales.');

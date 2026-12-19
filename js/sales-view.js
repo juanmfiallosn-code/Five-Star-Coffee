@@ -6,6 +6,7 @@ import {
   state, emit, onChange, upsertItem, findByCode, unitOf, compatibleUnits, convertQty, recipeStats, can, foodCost, foodCostStatus,
 } from './state.js';
 import { flushAll } from './inventory.js';
+import { expandSearch } from './fx.js';
 
 const ticket = new Map(); // recipe_id -> cantidad
 const recDlg = $('#rec-dlg');
@@ -318,6 +319,7 @@ async function deleteRecipe() {
 }
 
 export function initSales() {
+  expandSearch($('#tile-q-box'));
   $('#tile-q').addEventListener('input', renderTiles);
   $('#sale-btn').addEventListener('click', registerSale);
   $('#recipe-add').addEventListener('click', () => {

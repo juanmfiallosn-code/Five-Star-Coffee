@@ -17,6 +17,8 @@ import { initPurchases, renderPurchases } from './purchases-view.js';
 import { initReports, renderReports } from './reports-view.js';
 import { initCount } from './count-view.js';
 import { initSettings, openSettings, shareDigest } from './settings.js';
+import { initFx, closeMenu } from './fx.js';
+import { initPurge } from './purge.js';
 
 const BRANCH_KEY = 'fsc.branch';
 const VIEW_KEY = 'fsc.view';
@@ -39,6 +41,8 @@ async function boot() {
   initReports();
   initCount();
   initSettings();
+  initPurge();
+  initFx();
   setView(localStorage.getItem(VIEW_KEY) || 'inventory', false);
 
   api.onAuthChange((session) => {
@@ -85,7 +89,8 @@ async function route() {
   if (state.staff.legacy) toast('Ejecuta la migración 004 en Supabase para activar los roles del equipo.', 'error');
   show('app');
   $('#user-mail').textContent = state.staff.name || email;
-  $('#user-mail').title = email;
+  $('#user-email').textContent = state.staff.name ? email : '';
+  $('#user-avatar').textContent = (state.staff.name || email || '?').trim().charAt(0).toUpperCase();
   $('#user-role').textContent = roleLabel(state.staff.role);
   setView(state.view, false);
   loadBranches();
@@ -123,8 +128,8 @@ async function logout() {
 }
 $('#logout').addEventListener('click', logout);
 $('#noaccess-logout').addEventListener('click', logout);
-$('#settings-btn').addEventListener('click', openSettings);
-$('#digest-btn').addEventListener('click', () => { $('.export.more').open = false; shareDigest(state.branchId); });
+$('#settings-btn').addEventListener('click', () => { closeMenu($('.user-menu'), false); openSettings(); });
+$('#digest-btn').addEventListener('click', () => { closeMenu($('.export.more')); shareDigest(state.branchId); });
 
 /* =========================================================
    Pestañas

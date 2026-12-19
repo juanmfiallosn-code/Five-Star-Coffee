@@ -35,8 +35,6 @@ label{font-size:13px;color:var(--mu);font-weight:500;display:grid;gap:5px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
 .logo{height:48px;width:auto;display:block;user-select:none}
 .user{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);min-width:0}
-.user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38vw}
-.user button{padding:7px 12px;font-size:13px}
 
 /* ---------- Hero / cabecera ---------- */
 .hero{background:linear-gradient(135deg,var(--ac) 0%,var(--ac2) 100%);color:#fff;border-radius:18px;padding:22px 20px 20px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(196,22,28,.16)}
@@ -366,8 +364,6 @@ body:not(.can-admin) [data-min="admin"]{display:none!important}
 .role-chip.encargado{background:var(--warn-bg);color:var(--warn)}
 .role-chip.barista{background:var(--ok-bg);color:var(--ok)}
 .role-chip.none{background:var(--bad-bg);color:var(--rd)}
-#settings-btn{width:36px;height:36px;padding:0;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
-@media (max-width:480px){.user #user-mail{display:none}}
 
 /* Pestañas: icono + texto; en el celular, barra fija abajo */
 .tabs .ti{font-size:16px;line-height:1}
@@ -383,8 +379,7 @@ body:not(.can-admin) [data-min="admin"]{display:none!important}
 
 /* Toolbar del inventario: búsqueda + Merma + ⋯ Más */
 @media (max-width:639px){
-  .tool-row .search-box{flex-basis:100%}
-  .tool-acts{width:100%}
+  .tool-acts{flex:1 1 auto}
   .tool-acts .waste-btn{flex:1}
 }
 .export.more summary{font-weight:600}
@@ -581,4 +576,153 @@ table.data td.neg{color:var(--rd);font-weight:700}
   #kpis .kpi-btn .kpi-label{font-size:10px;letter-spacing:.03em;line-height:1.2;min-height:2.4em}
   #kpis .kpi-btn strong{font-size:21px}
   #kpis .kpi-value{padding:12px 14px}
+}
+
+/* =========================================================
+   Microinteracciones (v5)
+   ========================================================= */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--snap:cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- Pestaña deslizante ---------- */
+.has-ind{isolation:isolate}
+.seg.has-ind{position:relative}
+@media (min-width:640px){.tabs.has-ind{position:relative}}
+.has-ind > button{position:relative;z-index:1;transition:color .2s ease,transform .1s ease}
+.has-ind > button.on{background:transparent!important;box-shadow:none!important}
+.slide-ind{position:absolute;z-index:0;pointer-events:none;border-radius:10px;opacity:0;
+  transition:left .34s var(--snap),right .34s var(--snap),top .2s ease,height .2s ease,opacity .2s ease}
+/* Hacia la derecha: el borde derecho sale primero y el izquierdo lo alcanza */
+.slide-ind.go-r{transition:right .3s var(--snap),left .38s var(--snap) .09s,top .2s ease,height .2s ease,opacity .2s ease}
+.slide-ind.go-l{transition:left .3s var(--snap),right .38s var(--snap) .09s,top .2s ease,height .2s ease,opacity .2s ease}
+.slide-ind.instant{transition:none!important}
+.tabs > .slide-ind{background:var(--navy);box-shadow:0 4px 12px rgba(31,42,68,.22)}
+.tabs > button.on{color:#fff}
+.seg > .slide-ind{background:var(--card);border-radius:9px;box-shadow:0 2px 8px rgba(35,24,21,.12)}
+.seg > button:not(.on):hover{color:var(--ac)}
+
+/* ---------- Interruptor elástico ---------- */
+.switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);user-select:none;-webkit-user-select:none}
+.switch input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.switch .slider{width:48px;height:28px;border-radius:99px;background:#dccfc2;position:relative;flex:none;transition:background .25s ease,box-shadow .25s ease;box-shadow:inset 0 1px 3px rgba(35,24,21,.15)}
+.switch .slider::after{content:"";position:absolute;top:3px;bottom:3px;left:3px;right:23px;border-radius:99px;background:#fff;box-shadow:0 2px 5px rgba(35,24,21,.25);
+  transition:left .42s var(--spring) .07s,right .3s var(--spring)}
+.switch input:checked + .slider{background:var(--ok)}
+.switch input:checked + .slider::after{left:23px;right:3px;transition:right .3s var(--spring),left .42s var(--spring) .07s}
+.switch input:not(:checked) + .slider::after{transition:left .3s var(--spring),right .42s var(--spring) .07s}
+/* Al presionar, la perilla se estira hacia donde va */
+.switch:active input:not(:checked) + .slider::after{right:15px}
+.switch:active input:checked + .slider::after{left:15px}
+.switch input:focus-visible + .slider{outline:2px solid var(--navy);outline-offset:2px}
+.switch input:disabled + .slider{opacity:.5}
+.switch-row{display:flex;justify-content:flex-start;padding:4px 0;font-weight:500;color:var(--tx)}
+.branch-checks{gap:6px 22px}
+
+/* ---------- Botones magnéticos ---------- */
+button,.export > summary{translate:0 0;transition:background .15s ease,transform .1s ease,box-shadow .15s ease,color .15s ease,translate .55s var(--spring)}
+.mag-on{translate:var(--mx,0) var(--my,0);transition:background .15s ease,transform .1s ease,box-shadow .15s ease,color .15s ease,translate .14s ease-out}
+button.pri.mag-on{box-shadow:0 8px 22px rgba(196,22,28,.30)}
+
+/* ---------- Menús que salen del botón ---------- */
+.export > summary{display:inline-flex;align-items:center;gap:6px}
+.export[open] > .menu{transform-origin:top right;animation:menu-in .26s var(--spring) both}
+.export.closing > .menu{animation:menu-out .18s ease-in both}
+.export[open] > .menu > *{animation:menu-item .3s var(--snap) both;animation-delay:calc(var(--i,0) * 28ms + 40ms)}
+.export.closing > .menu > *{animation:none}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes menu-out{to{opacity:0;transform:translateY(-4px) scale(.94)}}
+@keyframes menu-item{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.export .menu button.danger{color:var(--rd);font-weight:600}
+.export .menu button.danger:hover{background:var(--bad-bg)}
+.menu-sep.first{border-top:none;margin-top:0;padding-top:6px}
+.menu-head{display:grid;gap:1px;padding:8px 12px 10px;border-bottom:1px solid var(--bd);margin-bottom:4px;min-width:0}
+.menu-head strong{color:var(--navy);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-head span{font-size:12.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-head span:empty{display:none}
+/* Menú pequeño “⋯” en tarjetas */
+.export.mini > summary{padding:8px 12px;font-size:17px;line-height:1;font-weight:700;letter-spacing:.05em}
+.export.mini .menu{min-width:220px}
+.order-card .export.mini .menu{top:auto;bottom:calc(100% + 6px);transform-origin:bottom right}
+
+/* Menú de usuario (avatar) */
+.user-menu > summary{padding:4px 10px 4px 4px;border-radius:99px;gap:8px;background:var(--card);box-shadow:var(--shadow)}
+.avatar{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;background:var(--navy);color:#fff;font:700 14px Georgia,serif;flex:none}
+.user-menu .caret{font-size:11px;color:var(--mu);transition:transform .25s var(--spring)}
+.user-menu[open]:not(.closing) .caret{transform:rotate(180deg)}
+.user-menu .menu{min-width:240px;max-width:calc(100vw - 32px)}
+@media (max-width:380px){.user-menu .role-chip{display:none}}
+
+/* ---------- Búsqueda desplegable ---------- */
+.xsearch{position:relative;display:flex;align-items:center;flex:0 0 auto;width:46px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--shadow);
+  transition:width .45s var(--spring),flex-basis .45s var(--spring),border-color .2s ease,box-shadow .2s ease}
+.xsearch .xs-btn{position:absolute;left:0;top:0;bottom:0;z-index:2;display:inline-flex;align-items:center;gap:6px;border:none;background:none;padding:0 13px;border-radius:12px;color:var(--mu);font-size:14.5px;font-weight:600;white-space:nowrap}
+.xsearch .xs-ico{font-size:15px}
+.xsearch .xs-lbl,.xsearch .xs-kbd{display:none}
+.xsearch input{position:absolute;inset:0;width:100%;height:100%;border:none;background:transparent;box-shadow:none;padding:0 38px 0 40px;opacity:0;pointer-events:none;transition:opacity .2s ease .12s}
+.xsearch.open{border-color:var(--navy);box-shadow:0 0 0 3px rgba(31,42,68,.10)}
+.xsearch.open input{opacity:1;pointer-events:auto}
+.xsearch.open input:focus-visible{outline:none}
+.xsearch.open .xs-btn{pointer-events:none}
+.xsearch.open .xs-lbl,.xsearch.open .xs-kbd{display:none!important}
+.xsearch .clear-btn{z-index:3}
+.xsearch input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.add-btn{gap:6px}
+/* Inventario */
+.tool-row.xs-row{flex-wrap:nowrap}
+.tool-row .xsearch{flex:0 0 46px}
+.tool-row.searching .xsearch{flex:1 1 auto}
+.tool-row .tool-acts{flex-wrap:nowrap;margin-left:auto}
+.tool-row .tool-acts > .waste-btn,.tool-row .tool-acts > .export{transition:opacity .2s ease,max-width .35s var(--snap),padding .35s var(--snap),margin .35s var(--snap);max-width:260px}
+@media (max-width:639px){
+  .tool-row .tool-acts{margin-left:0}
+  .tool-row.searching .tool-acts > .waste-btn,.tool-row.searching .tool-acts > .export{max-width:0;opacity:0;padding-left:0;padding-right:0;border-width:0;overflow:hidden;pointer-events:none}
+  .tool-row.searching .tool-acts{flex:0 0 auto;gap:0}
+}
+@media (min-width:640px){
+  .tool-row .xsearch{flex:0 0 132px}
+  .tool-row .xsearch .xs-lbl{display:inline}
+  .tool-row .xsearch .xs-kbd{display:inline-block;font:600 11px ui-monospace,monospace;border:1px solid var(--bd);border-radius:5px;padding:0 5px;color:var(--mu);margin-left:4px}
+  .tool-row.searching .xsearch{flex:1 1 auto;max-width:520px}
+}
+/* Ventas: lupa en el encabezado */
+.sec-head.xs-row{flex-wrap:nowrap;align-items:flex-start}
+.sec-head .xsearch{flex:0 0 46px;margin-left:auto}
+.sec-head.searching .xsearch{flex:1 1 auto;max-width:340px}
+@media (max-width:639px){
+  .sec-head.searching .xs-hide{display:none}
+  .sec-head.searching .xsearch{max-width:none}
+}
+
+/* ---------- Mantener para borrar ---------- */
+.hold-btn{position:relative;overflow:hidden;width:100%;padding:15px 18px;border-radius:14px;border:1.5px solid var(--rd);background:#fff;color:var(--rd);font-weight:700;font-size:15.5px;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .15s var(--spring),box-shadow .2s ease,color .2s ease}
+.hold-fill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 18px;color:#fff;background:linear-gradient(90deg,var(--ac),var(--ac2));clip-path:inset(0 100% 0 0);transition:clip-path .3s var(--snap)}
+.hold-lbl{position:relative}
+.hold-btn.holding{transform:scale(.98);box-shadow:0 6px 18px rgba(196,22,28,.25)}
+.hold-btn.holding .hold-fill{clip-path:inset(0 0 0 0);transition:clip-path var(--hold,1.6s) linear}
+.hold-btn.done .hold-fill{clip-path:inset(0 0 0 0);transition:none}
+.hold-btn.done{animation:hold-pop .35s var(--spring)}
+.hold-btn:disabled{opacity:.45}
+.hold-btn.done:disabled{opacity:1}
+.hold-btn.nudge{animation:hold-nudge .4s ease}
+.hold-hint{display:block;text-align:center;font-size:12.5px;color:var(--rd);margin-top:6px;animation:menu-item .25s ease both}
+@keyframes hold-pop{50%{transform:scale(1.03)}}
+@keyframes hold-nudge{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* Diálogo de borrado */
+#purge-dlg .sheet{max-width:440px;display:grid;gap:12px}
+#purge-dlg .sheet-head{margin-bottom:0}
+.purge-sum{background:var(--bad-bg);border:1px solid var(--bad-bd);border-radius:12px;padding:12px 14px;display:grid;gap:8px;color:#8a1014;font-weight:600}
+.purge-sum.loading{background:var(--bg);border-color:var(--bd);color:var(--mu);font-weight:500}
+.purge-sum.empty{background:var(--bg);border-color:var(--bd);color:var(--mu)}
+.purge-counts{display:flex;flex-wrap:wrap;gap:6px}
+.purge-chip{background:#fff;border:1px solid var(--bad-bd);border-radius:99px;padding:3px 11px;font-size:14px;color:var(--rd)}
+.purge-notes{margin:2px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);display:grid;gap:4px}
+.purge-notes strong{color:var(--tx)}
+.purge-acts{display:grid;gap:4px;margin-top:6px}
+.purge-acts .hint{margin:4px 0 0;font-size:12.5px}
+.purge-cancel{justify-self:center;margin-top:2px}
+
+@media (prefers-reduced-motion:reduce){
+  .slide-ind,.switch .slider::after,.xsearch{transition:none!important}
+  .hold-btn.holding .hold-fill{transition:clip-path var(--hold,1.6s) linear!important}
 }

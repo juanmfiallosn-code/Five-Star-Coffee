@@ -16,7 +16,7 @@ const SUPPLY_COLUMNS =
   'unit_cost, min_stock, expires_at, updated_at';
 
 const MIGRATION_MSG =
-  'Falta actualizar la base de datos: ejecuta las migraciones pendientes de supabase/migrations (003 y 004).';
+  'Falta actualizar la base de datos: ejecuta las migraciones pendientes de supabase/migrations (003, 004 y 005).';
 
 /** Convierte errores de Supabase/PostgREST en mensajes claros para el personal. */
 function fail(error, fallback, overrides = {}) {
@@ -400,4 +400,14 @@ export async function saveAlertSettings(row) {
   const { error } = await supabase.from('alert_settings')
     .upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' });
   fail(error, 'No se pudo guardar la configuración de alertas');
+}
+
+/* ---------------------------------------------------------
+   Borrar historial (solo administrador)
+   --------------------------------------------------------- */
+/** dry = true solo cuenta. Devuelve { movements, sales, counts }. */
+export async function purgeHistory(branchId, from, to, dry = false) {
+  const { data, error } = await supabase.rpc('purge_history', { p_branch: branchId, p_from: from, p_to: to, p_dry: dry });
+  fail(error, 'No se pudo borrar el historial');
+  return data;
 }

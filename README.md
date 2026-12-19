@@ -24,6 +24,8 @@ js/settings.js             ⚙ Ajustes: equipo (roles) y alertas; resumen del d�
 js/charts.js               Gráficas en SVG (sin librerías)
 js/export.js               Exportación a Excel, CSV y PDF
 js/ui.js                   Utilidades de interfaz
+js/fx.js                   Microinteracciones: pestaña deslizante, botones magnéticos, menús, búsqueda desplegable, mantener para borrar
+js/purge.js                Borrar historial de un periodo (solo administrador)
 assets/                    Logo e imagen por defecto de los insumos
 supabase/schema.sql        Esquema completo para una instalación nueva
 supabase/migrations/       Cambios para una base de datos que ya existe (002, 003, 004…)
@@ -34,7 +36,7 @@ scripts/generate-env.sh    Genera env.js a partir de las variables de entorno
 ## Puesta en marcha
 
 1. **Base de datos:** en Supabase, abre *SQL Editor*, pega `supabase/schema.sql` y ejecútalo. Crea todas las tablas, las políticas de seguridad, las funciones, el bucket público `insumos` y una sucursal inicial.
-   - **Si ya tenías la base de datos creada**, ejecuta solo las migraciones que falten, en orden: `002_eliminar_sucursal.sql`, `003_control_operativo.sql` y `004_equipo_y_control.sql` (carpeta `supabase/migrations/`). Todas se pueden ejecutar más de una vez sin problema.
+   - **Si ya tenías la base de datos creada**, ejecuta solo las migraciones que falten, en orden: `002_eliminar_sucursal.sql`, `003_control_operativo.sql`, `004_equipo_y_control.sql` y `005_borrar_historial.sql` (carpeta `supabase/migrations/`). Todas se pueden ejecutar más de una vez sin problema.
    - **Al ejecutar la 004 por primera vez, todos los usuarios que ya existen quedan como Administrador** (para que nadie pierda el acceso). Después, en la app → **⚙ Ajustes → Equipo**, asigna a cada persona su rol y sus sucursales.
 2. **Usuarios del personal:** en *Authentication → Users*, crea o invita a cada empleado. Al entrar por primera vez verá “Tu usuario aún no tiene acceso” hasta que un administrador le asigne un rol en **⚙ Ajustes → Equipo**. Recomendado: en *Authentication → Providers → Email*, desactiva los registros públicos (*Allow new users to sign up*) para que solo entren las cuentas que tú crees.
 3. **Conexión a Supabase (`env.js`):** la URL del proyecto y la *anon key* están en `env.js`, que se publica junto con la página en GitHub Pages. Si cambias de proyecto de Supabase, edita ese archivo con los valores de *Project Settings → API*, o regenéralo desde variables de entorno con `./scripts/generate-env.sh` (lee `SUPABASE_URL` y `SUPABASE_ANON_KEY`, o un archivo `.env` basado en `.env.example`).
@@ -76,7 +78,7 @@ Los permisos se aplican en la base de datos (RLS y funciones con control de rol)
 - **Merma:** acceso rápido “Registrar merma”, con causa (caducado, derrame, error de preparación…) y la pérdida económica calculada.
 - **Traslado** entre sucursales (si el insumo no existe en el destino, se crea).
 - **Ajuste** por conteo físico.
-- **Kardex inmutable:** cada cambio de stock (incluidos + / −, ventas y ediciones) queda registrado por la base de datos con fecha y hora, usuario, cantidad, stock resultante, motivo y costo. Nadie puede editarlo ni borrarlo desde la app.
+- **Kardex inmutable:** cada cambio de stock (incluidos + / −, ventas y ediciones) queda registrado por la base de datos con fecha y hora, usuario, cantidad, stock resultante, motivo y costo. Nadie puede editarlo. Solo el administrador puede **borrar un periodo completo** (Historial o Reportes → ⋯ Más → Borrar…): se muestra cuántos registros se borrarán y hay que **mantener presionado** el botón para confirmar. El stock actual no cambia y cada borrado queda anotado en la tabla `history_purges`.
 
 ### Ventas y recetas
 - **Escandallo:** cada producto del menú lista los insumos y cantidades que consume (ej. Latte = 18 g de café + 200 ml de leche + 1 vaso). Las unidades se convierten solas (g ↔ lb ↔ kg ↔ oz, ml ↔ L ↔ galones).

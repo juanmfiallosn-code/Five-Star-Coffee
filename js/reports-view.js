@@ -6,6 +6,7 @@ import { state, onChange, unitOf, branchName, can, foodCost, foodCostStatus } fr
 import { wireExportMenu } from './export.js';
 import { barChart, legend, hbars } from './charts.js';
 import { openCount } from './count-view.js';
+import { openPurge } from './purge.js';
 
 const PERIODS = {
   7: 'Últimos 7 días',
@@ -415,6 +416,10 @@ export function initReports() {
   $('#rep-to').addEventListener('change', load);
   $$('#rep-seg button').forEach((b) => b.addEventListener('click', () => { seg = b.dataset.seg; renderReports(); }));
   wireExportMenu($('.export[data-scope="reports"]'), report, (e) => toast(e.message, 'error'));
+  $('#rep-purge').addEventListener('click', () => {
+    const r = range();
+    openPurge({ from: r.from, to: r.to, label: r.label });
+  });
   onChange(({ type }) => {
     if (type === 'branch') data = null;
     if (['branch', 'movement', 'count'].includes(type) && state.view === 'reports') load();
