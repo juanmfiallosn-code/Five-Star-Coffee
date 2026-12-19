@@ -495,7 +495,8 @@ button.link.danger{color:var(--rd)}
 .rep-grid{display:grid;gap:14px}
 @media (min-width:760px){.rep-grid{grid-template-columns:repeat(3,1fr)}}
 .chart{width:100%;min-height:230px}
-.chart-svg{display:block}
+.chart-svg{display:block;max-width:100%;height:auto}
+#rep-body > *,.rep-grid > *,.rep-card{min-width:0}
 .chart-svg .grid{stroke:#efe6da;stroke-width:1}
 .chart-svg .axis{stroke:#cbbfb2;stroke-width:1}
 .chart-svg .tick{font:11px system-ui,sans-serif;fill:var(--mu)}
@@ -641,7 +642,21 @@ button.pri.mag-on{box-shadow:0 8px 22px rgba(196,22,28,.30)}
 /* Menú pequeño “⋯” en tarjetas */
 .export.mini > summary{padding:8px 12px;font-size:17px;line-height:1;font-weight:700;letter-spacing:.05em}
 .export.mini .menu{min-width:220px}
-.order-card .export.mini .menu{top:auto;bottom:calc(100% + 6px);transform-origin:bottom right}
+.export .menu{max-width:calc(100vw - 16px);overflow-y:auto;overscroll-behavior:contain}
+.export[open] > .menu.up{animation-name:menu-in-up}
+@keyframes menu-in-up{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
+/* Pantallas angostas (320–360 px): que nada empuje la página hacia los lados */
+.seg{grid-auto-columns:minmax(0,1fr)}
+.kpis.small{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+@media (max-width:639px){
+  #kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .seg-inline button{padding:9px 6px;white-space:normal;line-height:1.2}
+}
+@media (max-width:360px){
+  #kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #kpis .kpi-btn .kpi-label{min-height:0}
+  .seg-inline button{font-size:13px}
+}
 
 /* Menú de usuario (avatar) */
 .user-menu > summary{padding:4px 10px 4px 4px;border-radius:99px;gap:8px;background:var(--card);box-shadow:var(--shadow)}

@@ -107,14 +107,78 @@ function numberItems(details) {
   });
 }
 
+/**
+ * Coloca el menú dentro de la pantalla: lo corre a la izquierda o derecha si no cabe
+ * y lo abre hacia arriba si abajo no hay espacio (por ejemplo, sobre la barra inferior).
+ */
+function placeMenu(d) {
+  const menu = d.querySelector(':scope > .menu');
+  const summary = d.querySelector(':scope > summary');
+  if (!menu || !summary) return;
+  const st = menu.style;
+  st.left = st.right = st.top = st.bottom = st.maxHeight = st.transformOrigin = '';
+  menu.classList.remove('up');
+  st.animation = 'none'; // medir sin la escala inicial de la animación
+  const M = 8;
+  const vw = document.documentElement.clientWidth;
+  const nav = document.querySelector('.tabs');
+  const navTop = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
+  const floor = Math.min(innerHeight, navTop) - M;
+  const s = summary.getBoundingClientRect();
+  const r = menu.getBoundingClientRect();
+
+  // Horizontal: que no se salga por ningún lado.
+  const left = Math.min(Math.max(r.left, M), Math.max(M, vw - M - r.width));
+  if (Math.abs(left - r.left) > 0.5) {
+    st.right = `${parseFloat(getComputedStyle(menu).right) - (left - r.left)}px`;
+  }
+
+  // Vertical: abajo si cabe; si no, donde haya más espacio (con scroll interno si hace falta).
+  let up = false;
+  if (r.bottom > floor) {
+    const above = s.top - M - 6;
+    const below = floor - s.bottom - 6;
+    if (above > below) {
+      up = true;
+      st.top = 'auto';
+      st.bottom = 'calc(100% + 6px)';
+      if (r.height > above) st.maxHeight = `${above}px`;
+    } else {
+      st.maxHeight = `${Math.max(below, 120)}px`;
+    }
+  }
+  menu.classList.toggle('up', up);
+  const ox = Math.min(Math.max(s.left + s.width / 2 - left, 14), r.width - 14);
+  st.transformOrigin = `${Math.round(ox)}px ${up ? '100%' : '0'}`;
+  void menu.offsetWidth;
+  st.animation = '';
+}
+
+function openMenu(d) {
+  d.open = true;
+  numberItems(d);
+  placeMenu(d);
+}
+
 function initMenus() {
+  // Si la pantalla gira o cambia de tamaño, cerrar menús abiertos (su posición ya no sirve).
+  // (Solo si cambia el ancho: en el celular el alto cambia al abrir el teclado o al ocultarse la barra del navegador.)
+  let lastWidth = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === lastWidth) return;
+    lastWidth = innerWidth;
+    document.querySelectorAll('details.export[open]').forEach((x) => closeMenu(x, false));
+  });
+
   document.addEventListener('click', (ev) => {
     const summary = ev.target.closest('details.export > summary');
     const openOnes = [...document.querySelectorAll('details.export[open]')];
     if (summary) {
       const d = summary.parentElement;
       openOnes.filter((x) => x !== d).forEach((x) => closeMenu(x));
-      if (d.open) { ev.preventDefault(); closeMenu(d); }
+      ev.preventDefault();
+      if (d.open) closeMenu(d);
+      else if (!summary.hasAttribute('aria-disabled')) openMenu(d);
       return;
     }
     // Un clic en una opción o fuera del menú lo cierra.
