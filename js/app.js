@@ -141,11 +141,19 @@ $('#login-form').addEventListener('submit', async (ev) => {
   }
 });
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function logout() {
   stopIdle();
   forgetActivity();
-  await flushAll();
-  try { await api.signOut(); } catch (e) { toast(e.message, 'error'); }
+  // Mostrar la pantalla de entrada de inmediato, sin esperar al servidor: al despertar
+  // el teléfono o la computadora la conexión puede tardar minutos en responder.
+  state.session = null;
+  route();
+  // En segundo plano: guardar lo pendiente (el cliente aún tiene la sesión en memoria)
+  // y luego cerrar la sesión en Supabase.
+  await Promise.race([flushAll().catch(() => {}), wait(8000)]);
+  try { await api.signOut(); } catch { /* sin conexión: la cookie vencida impide volver a entrar */ }
 }
 $('#logout').addEventListener('click', logout);
 $('#noaccess-logout').addEventListener('click', logout);

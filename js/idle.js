@@ -48,6 +48,8 @@ export function isSessionFresh() {
 
 function touch(force = false) {
   if (!onExpire || expiring) return;
+  // Si el plazo ya venció (p. ej. el equipo estuvo dormido), un toque no revive la sesión.
+  if (!force && remaining() <= 0) { check(); return; }
   const now = Date.now();
   if (!force && now - lastWrite < WRITE_EVERY) return;
   lastWrite = now;
@@ -88,6 +90,7 @@ async function expire() {
 }
 
 function check() {
+  if (!onExpire || expiring) return;
   const ms = remaining();
   if (ms <= 0) return expire();
   if (ms <= WARN_MS) showWarning(ms);
@@ -105,6 +108,8 @@ export function startIdle(logout, { fresh = false } = {}) {
   for (const ev of ACTIVITY) addEventListener(ev, onActivity, { passive: true, capture: true });
   // Al volver a la pestaña o despertar el teléfono, revisar de inmediato.
   document.addEventListener('visibilitychange', check);
+  document.addEventListener('resume', check); // pestaña “congelada” por el sistema que vuelve
+  addEventListener('pageshow', check);        // volver con el botón Atrás (caché del navegador)
   addEventListener('focus', check);
   timer = setInterval(check, CHECK_EVERY);
 }
@@ -115,6 +120,8 @@ export function stopIdle() {
   timer = null;
   for (const ev of ACTIVITY) removeEventListener(ev, onActivity, { capture: true });
   document.removeEventListener('visibilitychange', check);
+  document.removeEventListener('resume', check);
+  removeEventListener('pageshow', check);
   removeEventListener('focus', check);
   hideWarning();
 }
