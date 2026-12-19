@@ -2,7 +2,7 @@
 import { WASTE_CAUSES } from './config.js';
 import * as api from './supabase-service.js';
 import { $, $$, el, money, round, parseNum, setOptions, toast, wireDialog } from './ui.js';
-import { state, emit, findItem, upsertItem, unitOf, qtyText, branchName } from './state.js';
+import { state, emit, findItem, upsertItem, unitOf, qtyText, branchName, can } from './state.js';
 import { flush } from './inventory.js';
 
 const dlg = $('#mov-dlg');
@@ -19,6 +19,7 @@ const TITLES = {
 /** @param {{supplyId?:string, type?:'compra'|'merma'|'traslado'|'ajuste'}} opts */
 export function openMovement({ supplyId = null, type: t = 'compra' } = {}) {
   if (!state.items.length) return toast('No hay insumos en esta sucursal.', 'error');
+  if (!can('encargado')) t = 'merma'; // el barista solo registra mermas
   const sorted = [...state.items].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   setOptions($('#mov-supply'), sorted.map((i) => ({ value: i.id, label: `${i.name} · ${i.code} (${qtyText(i.quantity, i.unit)})` })),
     supplyId || sorted[0].id);
@@ -57,8 +58,8 @@ function onSupplyChange() {
   const s = current();
   if (!s) return;
   $('#mov-unit').value = unitOf(s.unit).many;
-  $('#mov-cost').value = Number(s.unit_cost) ? String(Number(s.unit_cost)) : '';
-  $('#mov-cost').placeholder = '0.00';
+  $('#mov-cost').value = '';
+  $('#mov-cost').placeholder = Number(s.unit_cost) ? `${Number(s.unit_cost)} (costo actual)` : '0.00';
   updatePreview();
 }
 
@@ -91,8 +92,16 @@ function updatePreview() {
     if (!Number(s.unit_cost)) box.appendChild(el('div', 'hint', 'Este insumo no tiene costo unitario: la pérdida se registrará en L 0.00.'));
   }
   if (type === 'compra') {
-    const cost = parseNum($('#mov-cost').value);
-    box.appendChild(el('div', 'gain', `Costo de la compra: ${money(r.q * (Number.isNaN(cost) ? 0 : cost))}`));
+    const typed = parseNum($('#mov-cost').value);
+    const paid = Number.isNaN(typed) ? Number(s.unit_cost || 0) : typed;
+    box.appendChild(el('div', 'gain', `Costo de la compra: ${money(r.q * paid)}`));
+    // Costo promedio ponderado (igual que en el servidor).
+    const have = Number(s.quantity);
+    const old = Number(s.unit_cost || 0);
+    const avg = have > 0 && old > 0 ? (have * old + r.q * paid) / (have + r.q) : paid;
+    if (Math.abs(avg - old) >= 0.005) {
+      box.appendChild(el('div', 'hint', `Costo promedio: ${money(old)} → ${money(avg)} por ${unitOf(s.unit).one}`));
+    }
   }
   if (type === 'ajuste' && r.delta) {
     box.appendChild(el('div', r.delta < 0 ? 'loss' : 'gain',
@@ -116,7 +125,6 @@ async function submit(ev) {
   if (type === 'compra' && $('#mov-cost').value.trim()) {
     unitCost = parseNum($('#mov-cost').value);
     if (Number.isNaN(unitCost)) return (err.textContent = 'El costo unitario no es válido.');
-    if (unitCost === Number(r.s.unit_cost)) unitCost = null;
   }
   err.textContent = '';
 

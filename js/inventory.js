@@ -4,7 +4,7 @@ import * as api from './supabase-service.js';
 import { $, $$, el, button, norm, round, fmt, money, parseNum, setOptions, toast, fmtDate, wireDialog } from './ui.js';
 import {
   state, emit, onChange, findItem, upsertItem, unitOf, unitLabel, qtyText, categoryLabel,
-  stockStatus, expiryStatus, expiryText, itemValue, summary, STOCK_LABEL, branchName,
+  stockStatus, expiryStatus, expiryText, itemValue, summary, STOCK_LABEL, branchName, can,
 } from './state.js';
 import { openMovement } from './movement-modal.js';
 import { wireExportMenu } from './export.js';
@@ -15,6 +15,14 @@ const SYNC_DELAY = 600; // ms para agrupar toques rápidos de + / −
 const filters = { query: '', category: 'all', status: null };
 const pending = new Map(); // id -> { delta, timer } cambios de stock aún sin enviar
 const editor = { item: null, newImage: null, clearImage: false };
+let lastCount = null; // último conteo físico de la sucursal
+
+/** “hoy”, “ayer”, “hace 3 días” */
+function ago(ts) {
+  const start = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((start(new Date()) - start(new Date(ts))) / 86400000);
+  return days <= 0 ? 'hoy' : days === 1 ? 'ayer' : `hace ${days} días`;
+}
 
 /* =========================================================
    Render
@@ -28,7 +36,8 @@ export function renderInventory() {
 function renderKpis() {
   const s = summary();
   $('#k-value').textContent = money(s.value);
-  $('#k-value-sub').textContent = `${state.items.length} insumos · ${branchName()}`;
+  $('#k-value-sub').textContent = `${state.items.length} insumos · ${branchName()}`
+    + (lastCount ? ` · último conteo ${ago(lastCount.created_at)}` : '');
   for (const k of ['low', 'out', 'soon', 'expired']) {
     $(`#k-${k}`).textContent = s[k];
     const btn = $(`.kpi-btn[data-status="${k}"]`);
@@ -107,7 +116,9 @@ function renderList() {
   const list = $('#list');
   list.textContent = '';
   if (!state.branchId) {
-    list.appendChild(el('div', 'empty', 'Crea una sucursal o bodega en el selector superior para empezar.'));
+    list.appendChild(el('div', 'empty', can('admin')
+      ? 'Crea una sucursal o bodega en el selector superior para empezar.'
+      : 'Aún no tienes sucursales asignadas. Pide a un administrador que te dé acceso.'));
     return;
   }
   const items = visibleItems();
@@ -116,7 +127,7 @@ function renderList() {
       ? `No encontramos “${filters.query.trim()}”.`
       : state.items.length
         ? 'No hay insumos con estos filtros.'
-        : 'Aún no hay insumos en esta sucursal. Usa “+ Añadir insumo”.';
+        : can('admin') ? 'Aún no hay insumos en esta sucursal. Usa “+ Añadir insumo”.' : 'Aún no hay insumos en esta sucursal.';
     list.appendChild(el('div', 'empty', msg));
     return;
   }
@@ -165,27 +176,35 @@ function renderCard(i) {
       ex ? expiryText(i) : `Vence ${fmtDate(i.expires_at)}`));
   }
 
-  // Contador
+  // Contador (solo encargados y administradores cambian el stock a mano)
+  const editable = can('encargado');
   const step = unitOf(i.unit).step;
-  const stock = el('div', 'stock');
-  const minus = button('−', 'step minus', () => bump(i.id, -step), { 'aria-label': `Restar ${fmt(step)} a ${i.name}` });
-  minus.disabled = Number(i.quantity) <= 0;
+  const stock = el('div', `stock${editable ? '' : ' readonly'}`);
   const qty = el('div', 'qty');
   const input = el('input');
   input.type = 'text';
   input.inputMode = 'decimal';
   input.value = fmt(i.quantity);
   input.setAttribute('aria-label', `Cantidad de ${i.name}`);
-  input.onfocus = () => { input.value = String(Number(i.quantity)); input.select(); };
-  input.onkeydown = (ev) => {
-    if (ev.key === 'Enter') input.blur();
-    if (ev.key === 'Escape') { input.value = String(Number(i.quantity)); input.blur(); }
-  };
-  input.onblur = () => { if (!card.dataset.stale) setQuantity(i.id, input.value); };
+  input.readOnly = !editable;
+  if (editable) {
+    input.onfocus = () => { input.value = String(Number(i.quantity)); input.select(); };
+    input.onkeydown = (ev) => {
+      if (ev.key === 'Enter') input.blur();
+      if (ev.key === 'Escape') { input.value = String(Number(i.quantity)); input.blur(); }
+    };
+    input.onblur = () => { if (!card.dataset.stale) setQuantity(i.id, input.value); };
+  }
   qty.append(input, el('span', 'unit', unitLabel(i.unit, i.quantity)));
   if (Number(i.min_stock) > 0) qty.appendChild(el('span', 'min-line', `Mín. ${qtyText(i.min_stock, i.unit)}`));
-  const plus = button('+', 'step plus', () => bump(i.id, step), { 'aria-label': `Sumar ${fmt(step)} a ${i.name}` });
-  stock.append(minus, qty, plus);
+  if (editable) {
+    const minus = button('−', 'step minus', () => bump(i.id, -step), { 'aria-label': `Restar ${fmt(step)} a ${i.name}` });
+    minus.disabled = Number(i.quantity) <= 0;
+    const plus = button('+', 'step plus', () => bump(i.id, step), { 'aria-label': `Sumar ${fmt(step)} a ${i.name}` });
+    stock.append(minus, qty, plus);
+  } else {
+    stock.append(qty);
+  }
 
   // Pie: valor + acciones
   const foot = el('div', 'card-foot');
@@ -193,10 +212,10 @@ function renderCard(i) {
   value.append(el('strong', null, money(itemValue(i))),
     el('span', null, Number(i.unit_cost) > 0 ? `${money(i.unit_cost)} / ${unitOf(i.unit).short}` : 'Sin costo'));
   const btns = el('div', 'card-btns');
-  btns.append(
-    button('✎ Editar', null, () => openEditor(i)),
-    button('⇅ Movimiento', null, () => openMovement({ supplyId: i.id })),
-  );
+  if (can('admin')) btns.append(button('✎ Editar', null, () => openEditor(i)));
+  btns.append(can('encargado')
+    ? button('⇅ Movimiento', null, () => openMovement({ supplyId: i.id }))
+    : button('⚠ Merma', 'waste-btn', () => openMovement({ supplyId: i.id, type: 'merma' })));
   foot.append(value, btns);
 
   card.append(head, badges, stock, foot);
@@ -271,7 +290,9 @@ async function setQuantity(id, raw) {
   item.quantity = n;
   refreshCard(id);
   try {
-    upsertItem(await api.updateSupply(id, { quantity: n }));
+    // Queda en el historial como Ajuste (igual que un conteo rápido).
+    upsertItem(await api.registerMovement({ supplyId: id, reason: 'ajuste', quantity: n, note: 'Edición directa' }));
+    emit('movement');
   } catch (e) {
     Object.assign(item, backup);
     toast(e.message, 'error');
@@ -492,7 +513,18 @@ export function initInventory() {
   onChange(({ type, id }) => {
     if (type === 'item') return refreshCard(id);
     if (type === 'items') return renderInventory();
+    if (type === 'branch' || type === 'count') loadLastCount();
   });
+}
+
+async function loadLastCount() {
+  lastCount = null;
+  const branch = state.branchId;
+  if (!branch) return;
+  const c = await api.lastCount(branch);
+  if (branch !== state.branchId) return;
+  lastCount = c;
+  if (state.view === 'inventory') renderKpis();
 }
 
 export function resetInventoryFilters() {

@@ -1,9 +1,10 @@
 // Estado compartido y reglas de negocio (estado de stock, vencimientos, costos).
-import { UNITS, CATEGORIES, EXPIRY_WARN_DAYS, REORDER_FACTOR } from './config.js';
+import { UNITS, CATEGORIES, EXPIRY_WARN_DAYS, REORDER_FACTOR, ROLES, FOOD_COST_GOOD, FOOD_COST_WARN } from './config.js';
 import { round, fmt } from './ui.js';
 
 export const state = {
   session: null,
+  staff: null,    // { role, branches, name } del usuario actual
   branches: [],
   branchId: null,
   items: [],      // insumos de la sucursal actual
@@ -16,6 +17,11 @@ const bus = new EventTarget();
 /** emit('item', id) → cambió un insumo · emit('items') → cambió la lista · emit('recipes') */
 export const emit = (type, id = null) => bus.dispatchEvent(new CustomEvent('change', { detail: { type, id } }));
 export const onChange = (fn) => bus.addEventListener('change', (e) => fn(e.detail));
+
+/* ---------- Roles ---------- */
+/** ¿El usuario actual tiene al menos este rol? ('barista' | 'encargado' | 'admin') */
+export const can = (min) => (ROLES[state.staff?.role]?.rank || 0) >= ROLES[min].rank;
+export const roleLabel = (r) => ROLES[r]?.label || 'Sin acceso';
 
 export const findItem = (id) => state.items.find((i) => i.id === id);
 export const findByCode = (code) => state.items.find((i) => i.code === String(code || '').toUpperCase());
@@ -130,4 +136,14 @@ export function recipeStats(recipe) {
   }
   if (!recipe.items.length) canMake = 0;
   return { cost, canMake: canMake === Infinity ? 0 : canMake, problems };
+}
+
+/** Food cost % de una receta (costo ÷ precio). null si no tiene precio. */
+export function foodCost(cost, price) {
+  return Number(price) > 0 ? (cost / Number(price)) * 100 : null;
+}
+/** 'ok' | 'warn' | 'bad' | null según la meta de food cost. */
+export function foodCostStatus(pct) {
+  if (pct == null) return null;
+  return pct <= FOOD_COST_GOOD ? 'ok' : pct <= FOOD_COST_WARN ? 'warn' : 'bad';
 }

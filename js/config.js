@@ -57,3 +57,21 @@ export const REASONS = {
 
 /** Causas sugeridas al registrar una merma. */
 export const WASTE_CAUSES = ['Producto caducado', 'Derrame', 'Error de preparación', 'Dañado / roto', 'Otro'];
+
+/** Roles del equipo (de menor a mayor permiso). */
+export const ROLES = {
+  barista:   { label: 'Barista',       rank: 1, desc: 'Ve el inventario de sus sucursales y registra ventas y mermas.' },
+  encargado: { label: 'Encargado',     rank: 2, desc: 'Además: compras, pedidos, traslados, ajustes, conteos y reportes de consumo.' },
+  admin:     { label: 'Administrador', rank: 3, desc: 'Todo: insumos, costos, recetas y precios, márgenes, sucursales, equipo y alertas.' },
+};
+
+/**
+ * Food cost (costo de insumos ÷ precio de venta):
+ * hasta FOOD_COST_GOOD % = verde · hasta FOOD_COST_WARN % = ámbar · más = rojo.
+ */
+export const FOOD_COST_GOOD = 30;
+export const FOOD_COST_WARN = 38;
+
+/** Diferencia entre consumo real y teórico: hasta 5 % verde · hasta 15 % ámbar · más = rojo. */
+export const VARIANCE_GOOD = 5;
+export const VARIANCE_WARN = 15;

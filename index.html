@@ -34,12 +34,23 @@
     </form>
   </section>
 
+  <!-- ===== Usuario sin rol asignado ===== -->
+  <section class="card-box login" id="noaccess-view" hidden>
+    <img class="logo" src="assets/logo.png" alt="Five Star Coffee Roasters">
+    <h2>Tu usuario aún no tiene acceso</h2>
+    <p class="sub">Pide a un administrador que te asigne un rol y una sucursal en <strong>⚙ Ajustes → Equipo</strong>.</p>
+    <p class="sub" id="noaccess-mail"></p>
+    <button type="button" id="noaccess-logout">Cerrar sesión</button>
+  </section>
+
   <!-- ===== Aplicación ===== -->
   <div id="app-view" hidden>
     <div class="top">
       <img class="logo" src="assets/logo.png" alt="Five Star Coffee Roasters">
       <div class="user">
+        <span class="role-chip" id="user-role"></span>
         <span id="user-mail"></span>
+        <button type="button" id="settings-btn" data-min="admin" aria-label="Ajustes: equipo y alertas">⚙</button>
         <button type="button" id="logout">Salir</button>
       </div>
     </div>
@@ -49,16 +60,17 @@
         <div class="eyebrow">Inventario interno</div>
         <h1>Control de stock</h1>
       </div>
-      <label class="branch">Sucursal / bodega
+      <label class="branch" aria-label="Sucursal o bodega">Sucursal / bodega
         <select id="branch"></select>
       </label>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Secciones">
-      <button type="button" role="tab" data-view="inventory" class="on" aria-selected="true">📦 Inventario</button>
-      <button type="button" role="tab" data-view="sales" aria-selected="false">☕ Ventas y recetas</button>
-      <button type="button" role="tab" data-view="movements" aria-selected="false">🧾 Movimientos</button>
-      <button type="button" role="tab" data-view="purchases" aria-selected="false">🛒 Compras <span class="tab-badge" id="buy-badge" hidden></span></button>
+      <button type="button" role="tab" data-view="inventory" class="on" aria-selected="true"><span class="ti" aria-hidden="true">📦</span><span class="tl">Inventario</span></button>
+      <button type="button" role="tab" data-view="sales" aria-selected="false"><span class="ti" aria-hidden="true">☕</span><span class="tl">Ventas</span></button>
+      <button type="button" role="tab" data-view="purchases" data-min="encargado" aria-selected="false"><span class="ti" aria-hidden="true">🛒</span><span class="tl">Compras</span><span class="tab-badge" id="buy-badge" hidden></span></button>
+      <button type="button" role="tab" data-view="reports" data-min="encargado" aria-selected="false"><span class="ti" aria-hidden="true">📊</span><span class="tl">Reportes</span></button>
+      <button type="button" role="tab" data-view="movements" aria-selected="false"><span class="ti" aria-hidden="true">🧾</span><span class="tl">Historial</span></button>
     </nav>
 
     <!-- ========== INVENTARIO ========== -->
@@ -77,7 +89,7 @@
 
       <div class="alert-strip" id="alert-strip" hidden>
         <span id="alert-text"></span>
-        <button type="button" class="link" id="alert-go">Ver lista de compras →</button>
+        <button type="button" class="link" id="alert-go" data-min="encargado">Ver lista de compras →</button>
       </div>
 
       <div class="toolbar">
@@ -88,16 +100,19 @@
             <button type="button" class="clear-btn" id="q-clear" hidden aria-label="Limpiar búsqueda">✕</button>
           </div>
           <div class="tool-acts">
-            <button type="button" class="waste-btn" id="waste-btn">⚠ Registrar merma</button>
-            <details class="export" data-scope="inventory">
-              <summary>⬇ Exportar</summary>
+            <button type="button" class="waste-btn" id="waste-btn">⚠ Merma</button>
+            <details class="export more" data-scope="inventory">
+              <summary aria-label="Más opciones">⋯ Más</summary>
               <div class="menu">
+                <button type="button" id="count-btn" data-min="encargado">📋 Conteo físico</button>
+                <button type="button" id="digest-btn" data-min="encargado">📤 Compartir resumen del día</button>
+                <div class="menu-sep">Exportar inventario</div>
                 <button type="button" data-export="xlsx">Excel (.xlsx)</button>
                 <button type="button" data-export="csv">CSV (.csv)</button>
                 <button type="button" data-export="pdf">PDF</button>
               </div>
             </details>
-            <button type="button" class="pri add-btn" id="add-btn">+ Añadir insumo</button>
+            <button type="button" class="pri add-btn" id="add-btn" data-min="admin" aria-label="Añadir insumo"><span class="plus" aria-hidden="true">+</span><span class="lbl"> Añadir insumo</span></button>
           </div>
         </div>
         <div class="chips cat-chips" id="cat-chips" role="group" aria-label="Filtrar por categoría"></div>
@@ -130,8 +145,8 @@
       </div>
 
       <div class="sec-head">
-        <div><h2 class="sec-title">Recetas (escandallo)</h2><p class="muted">Insumos y cantidades exactas que consume cada producto del menú.</p></div>
-        <button type="button" class="pri" id="recipe-add">+ Nueva receta</button>
+        <div><h2 class="sec-title">Recetas y precios</h2><p class="muted">Insumos que consume cada producto, su costo y su margen.</p></div>
+        <button type="button" class="pri" id="recipe-add" data-min="admin">+ Nueva receta</button>
       </div>
       <div class="recipe-grid" id="recipe-list"></div>
     </section>
@@ -139,7 +154,7 @@
     <!-- ========== MOVIMIENTOS (KARDEX) ========== -->
     <section id="view-movements" class="view" hidden>
       <div class="sec-head">
-        <div><h2 class="sec-title">Historial de movimientos</h2><p class="muted">Registro inmutable de cada entrada y salida de esta sucursal.</p></div>
+        <div><h2 class="sec-title">Historial de movimientos</h2><p class="muted">Cada entrada y salida de esta sucursal. Nadie puede editarlo ni borrarlo.</p></div>
         <details class="export" data-scope="movements">
           <summary>⬇ Exportar</summary>
           <div class="menu">
@@ -167,7 +182,10 @@
     <!-- ========== COMPRAS ========== -->
     <section id="view-purchases" class="view" hidden>
       <div class="sec-head">
-        <div><h2 class="sec-title">Lista de compras sugerida</h2><p class="muted">Insumos con stock bajo o agotados, agrupados por proveedor. Ajusta la cantidad a pedir si hace falta.</p></div>
+        <div class="seg seg-inline" id="po-seg" role="group" aria-label="Compras">
+          <button type="button" data-seg="suggested" class="on" aria-pressed="true">Por pedir <span class="seg-count" id="po-count-s"></span></button>
+          <button type="button" data-seg="orders" aria-pressed="false">Pedidos <span class="seg-count" id="po-count-o"></span></button>
+        </div>
         <details class="export" data-scope="purchases">
           <summary>⬇ Exportar</summary>
           <div class="menu">
@@ -177,8 +195,41 @@
           </div>
         </details>
       </div>
-      <div class="kpis small" id="po-summary"></div>
-      <div id="po-list"></div>
+      <div id="po-suggested">
+        <p class="muted lead">Insumos con stock bajo o agotados, agrupados por proveedor. Ajusta la cantidad y crea el pedido.</p>
+        <div class="kpis small" id="po-summary"></div>
+        <div class="info-strip" id="po-inflight" hidden></div>
+        <div id="po-list"></div>
+      </div>
+      <div id="po-orders" hidden>
+        <div class="chips" id="po-filter" role="group" aria-label="Filtrar pedidos"></div>
+        <div id="po-orders-list"></div>
+      </div>
+    </section>
+
+    <!-- ========== REPORTES ========== -->
+    <section id="view-reports" class="view" hidden>
+      <div class="rep-bar">
+        <div class="seg seg-inline" id="rep-seg" role="group" aria-label="Reportes">
+          <button type="button" data-seg="summary" class="on" aria-pressed="true">Resumen</button>
+          <button type="button" data-seg="consumption" aria-pressed="false">Consumo real</button>
+          <button type="button" data-seg="margins" data-min="admin" aria-pressed="false">Márgenes</button>
+        </div>
+        <div class="period">
+          <select id="rep-period" aria-label="Periodo"></select>
+          <input type="date" id="rep-from" aria-label="Desde" hidden>
+          <input type="date" id="rep-to" aria-label="Hasta" hidden>
+        </div>
+        <details class="export" data-scope="reports">
+          <summary>⬇ Exportar</summary>
+          <div class="menu">
+            <button type="button" data-export="xlsx">Excel (.xlsx)</button>
+            <button type="button" data-export="csv">CSV (.csv)</button>
+            <button type="button" data-export="pdf">PDF</button>
+          </div>
+        </details>
+      </div>
+      <div id="rep-body" aria-live="polite"></div>
     </section>
   </div>
 </div>
@@ -242,10 +293,10 @@
       <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
     </div>
     <div class="seg" id="mov-type" role="group" aria-label="Tipo de movimiento">
-      <button type="button" data-type="compra">↓ Compra</button>
+      <button type="button" data-type="compra" data-min="encargado">↓ Compra</button>
       <button type="button" data-type="merma">⚠ Merma</button>
-      <button type="button" data-type="traslado">⇄ Traslado</button>
-      <button type="button" data-type="ajuste">✎ Ajuste</button>
+      <button type="button" data-type="traslado" data-min="encargado">⇄ Traslado</button>
+      <button type="button" data-type="ajuste" data-min="encargado">✎ Ajuste</button>
     </div>
     <label>Insumo<select id="mov-supply"></select></label>
     <div class="row">
@@ -254,7 +305,7 @@
     </div>
     <label data-for="merma">Causa<select id="mov-cause"></select></label>
     <label data-for="traslado">Sucursal de destino<select id="mov-dest"></select></label>
-    <label data-for="compra">Costo unitario de esta compra (L)<input id="mov-cost" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label data-for="compra">Precio pagado por unidad (L)<input id="mov-cost" type="text" inputmode="decimal" autocomplete="off"></label>
     <label>Nota (opcional)<input id="mov-note" maxlength="140" placeholder="N.º de factura, quién lo detectó…" autocomplete="off"></label>
     <div class="preview" id="mov-preview"></div>
     <div class="err" id="mov-err" role="alert"></div>
@@ -275,7 +326,10 @@
       <h2 id="rec-title">Nueva receta</h2>
       <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
     </div>
-    <label>Producto del menú<input id="rec-name" maxlength="80" placeholder="Latte 12 oz" autocomplete="off"></label>
+    <div class="row">
+      <label>Producto del menú<input id="rec-name" maxlength="80" placeholder="Latte 12 oz" autocomplete="off"></label>
+      <label>Precio de venta (L)<input id="rec-price" type="text" inputmode="decimal" placeholder="65.00" autocomplete="off"></label>
+    </div>
     <div class="ing-head"><span>Insumos por cada unidad vendida</span></div>
     <div id="rec-items" class="ing-list"></div>
     <button type="button" class="link" id="rec-add-item">+ Agregar insumo</button>
@@ -289,6 +343,79 @@
       </div>
     </div>
   </form>
+</dialog>
+
+<!-- ===== Modal: Conteo físico guiado ===== -->
+<dialog id="count-dlg" aria-labelledby="count-title">
+  <form class="sheet full" id="count-form" method="dialog" novalidate>
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="count-title">Conteo físico</h2>
+        <p class="muted" id="count-sub"></p>
+      </div>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div id="count-step1">
+      <div class="progress"><div class="bar"><span id="count-bar"></span></div><span id="count-progress"></span></div>
+      <div class="count-tools">
+        <div class="search-box small"><span class="search-ico" aria-hidden="true">🔍</span><input id="count-q" type="search" placeholder="Buscar insumo…" aria-label="Buscar insumo" autocomplete="off"></div>
+        <label class="check"><input type="checkbox" id="count-blind"> Conteo a ciegas</label>
+      </div>
+      <div class="chips cat-chips" id="count-cats" role="group" aria-label="Categoría"></div>
+      <div id="count-list" class="count-list"></div>
+    </div>
+    <div id="count-step2" hidden></div>
+    <div class="err" id="count-err" role="alert"></div>
+    <div class="sheet-acts sticky-acts">
+      <button type="button" class="link" id="count-clear">Empezar de nuevo</button>
+      <div class="right">
+        <button type="button" id="count-back" hidden>← Seguir contando</button>
+        <button type="submit" class="pri" id="count-next">Revisar diferencias</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Modal: Recibir pedido ===== -->
+<dialog id="po-dlg" aria-labelledby="po-title">
+  <form class="sheet wide" id="po-form" method="dialog" novalidate>
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="po-title">Recibir pedido</h2>
+        <p class="muted" id="po-sub"></p>
+      </div>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <p class="hint">Escribe lo que realmente llegó y el precio que pagaste. Cada línea entra al inventario como Compra y actualiza el costo promedio.</p>
+    <div id="po-lines" class="rcv-list"></div>
+    <label class="check"><input type="checkbox" id="po-close"> Cerrar el pedido aunque falte mercadería</label>
+    <div class="preview" id="po-preview"></div>
+    <div class="err" id="po-err" role="alert"></div>
+    <div class="sheet-acts">
+      <div class="right">
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="pri" id="po-save">Recibir e ingresar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Modal: Ajustes (equipo y alertas) ===== -->
+<dialog id="set-dlg" aria-labelledby="set-title">
+  <div class="sheet wide">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="set-title">Ajustes</h2>
+      <button type="button" class="x-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="seg seg-inline" id="set-seg" role="group" aria-label="Ajustes">
+      <button type="button" data-seg="team" class="on" aria-pressed="true">👥 Equipo</button>
+      <button type="button" data-seg="alerts" aria-pressed="false">🔔 Alertas</button>
+    </div>
+    <div id="set-body"></div>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>

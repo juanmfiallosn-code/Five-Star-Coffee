@@ -2,24 +2,28 @@
 // Five Star Coffee · Inventario de insumos
 // Arranque, sesión, sucursales, tiempo real y pestañas.
 // Cada pestaña vive en su propio módulo (inventory, sales-view,
-// movements-view, purchases-view).
+// purchases-view, reports-view, movements-view). Lo que cada
+// persona ve depende de su rol (barista, encargado, administrador).
 // =========================================================
 import { isConfigured } from './config.js';
 import * as api from './supabase-service.js';
 import { $, $$, el, toast } from './ui.js';
-import { state, emit } from './state.js';
+import { state, emit, can, roleLabel } from './state.js';
 import { initInventory, renderInventory, flushAll, hasPending, resetInventoryFilters } from './inventory.js';
 import { initMovementModal } from './movement-modal.js';
 import { initSales, renderSales, loadRecipes } from './sales-view.js';
 import { initMovements, showMovements } from './movements-view.js';
 import { initPurchases, renderPurchases } from './purchases-view.js';
+import { initReports, renderReports } from './reports-view.js';
+import { initCount } from './count-view.js';
+import { initSettings, openSettings, shareDigest } from './settings.js';
 
 const BRANCH_KEY = 'fsc.branch';
 const VIEW_KEY = 'fsc.view';
 let unsubscribe = null;
 
 function show(view) {
-  for (const v of ['config', 'login', 'app']) $(`#${v}-view`).hidden = v !== view;
+  for (const v of ['config', 'login', 'noaccess', 'app']) $(`#${v}-view`).hidden = v !== view;
 }
 
 /* =========================================================
@@ -32,6 +36,9 @@ async function boot() {
   initSales();
   initMovements();
   initPurchases();
+  initReports();
+  initCount();
+  initSettings();
   setView(localStorage.getItem(VIEW_KEY) || 'inventory', false);
 
   api.onAuthChange((session) => {
@@ -47,7 +54,7 @@ async function boot() {
 }
 
 let routedUser; // usuario para el que ya se mostró la vista (evita cargar dos veces)
-function route() {
+async function route() {
   const uid = state.session?.user?.id || null;
   if (uid === routedUser) return;
   routedUser = uid;
@@ -56,14 +63,40 @@ function route() {
     unsubscribe = null;
     state.items = [];
     state.recipes = [];
+    state.staff = null;
+    applyRole();
     show('login');
     $('#l-mail').focus();
     return;
   }
+  try {
+    state.staff = await api.getMyStaff();
+  } catch (e) {
+    state.staff = null;
+    toast(e.message, 'error');
+  }
+  if (uid !== routedUser) return; // la sesión cambió mientras tanto
+  applyRole();
+  const email = state.session.user.email || '';
+  if (!state.staff) {
+    $('#noaccess-mail').textContent = email;
+    return show('noaccess');
+  }
+  if (state.staff.legacy) toast('Ejecuta la migración 004 en Supabase para activar los roles del equipo.', 'error');
   show('app');
-  $('#user-mail').textContent = state.session.user.email || '';
+  $('#user-mail').textContent = state.staff.name || email;
+  $('#user-mail').title = email;
+  $('#user-role').textContent = roleLabel(state.staff.role);
+  setView(state.view, false);
   loadBranches();
   loadRecipes();
+}
+
+/** Clases en <body> que muestran u ocultan lo que cada rol puede usar ([data-min]). */
+function applyRole() {
+  const b = document.body;
+  b.classList.toggle('can-encargado', can('encargado'));
+  b.classList.toggle('can-admin', can('admin'));
 }
 
 $('#login-form').addEventListener('submit', async (ev) => {
@@ -84,16 +117,23 @@ $('#login-form').addEventListener('submit', async (ev) => {
   }
 });
 
-$('#logout').addEventListener('click', async () => {
+async function logout() {
   await flushAll();
   try { await api.signOut(); } catch (e) { toast(e.message, 'error'); }
-});
+}
+$('#logout').addEventListener('click', logout);
+$('#noaccess-logout').addEventListener('click', logout);
+$('#settings-btn').addEventListener('click', openSettings);
+$('#digest-btn').addEventListener('click', () => { $('.export.more').open = false; shareDigest(state.branchId); });
 
 /* =========================================================
    Pestañas
    ========================================================= */
-function setView(view, render = true) {
+const VIEW_ROLE = { purchases: 'encargado', reports: 'encargado' };
+
+export function setView(view, render = true) {
   if (!$(`#view-${view}`)) view = 'inventory';
+  if (VIEW_ROLE[view] && state.staff && !can(VIEW_ROLE[view])) view = 'inventory';
   state.view = view;
   localStorage.setItem(VIEW_KEY, view);
   $$('.tabs [data-view]').forEach((b) => {
@@ -103,7 +143,10 @@ function setView(view, render = true) {
   $$('.view').forEach((s) => (s.hidden = s.id !== `view-${view}`));
   // El botón flotante “+ Añadir insumo” solo tiene sentido en Inventario.
   $('#add-btn').hidden = view !== 'inventory';
-  if (render) renderView();
+  if (render) {
+    window.scrollTo({ top: 0 });
+    renderView();
+  }
 }
 
 function renderView() {
@@ -111,6 +154,7 @@ function renderView() {
   if (state.view === 'sales') renderSales();
   if (state.view === 'movements') showMovements();
   if (state.view === 'purchases') renderPurchases();
+  if (state.view === 'reports') renderReports();
 }
 
 $$('.tabs [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -139,6 +183,15 @@ function renderBranches(selectedId) {
     o.value = b.id;
     sel.appendChild(o);
   }
+  if (!state.branches.length) {
+    const none = el('option', null, can('admin') ? 'Sin sucursales' : 'Sin sucursales asignadas');
+    none.value = '';
+    sel.appendChild(none);
+  }
+  if (!can('admin')) {
+    sel.value = selectedId || '';
+    return;
+  }
   const add = el('option', null, '+ Nueva sucursal…');
   add.value = '__new__';
   sel.appendChild(add);
@@ -148,7 +201,7 @@ function renderBranches(selectedId) {
     del.value = '__delete__';
     sel.appendChild(del);
   }
-  sel.value = selectedId || '__new__';
+  sel.value = selectedId || '';
 }
 
 $('#branch').addEventListener('change', async (ev) => {
@@ -221,6 +274,7 @@ async function selectBranch(id) {
   if (changed) resetInventoryFilters();
   $('#add-btn').disabled = !id;
   $('#waste-btn').disabled = !id;
+  $('.export.more summary').toggleAttribute('aria-disabled', !id);
   emit('branch');
   if (!id) {
     $('#loading').hidden = true;
