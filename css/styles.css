@@ -741,3 +741,8 @@ button.pri.mag-on{box-shadow:0 8px 22px rgba(196,22,28,.30)}
   .slide-ind,.switch .slider::after,.xsearch{transition:none!important}
   .hold-btn.holding .hold-fill{transition:clip-path var(--hold,1.6s) linear!important}
 }
+
+/* “⋯ Más” siempre a la derecha (también en el celular, cuando el encabezado se parte en dos líneas) */
+.sec-head > .export,.rep-bar > .export{margin-left:auto}
+#view-movements .sec-head{flex-wrap:nowrap;align-items:flex-start}
+#view-movements .sec-head > div{flex:1 1 auto;min-width:0}
